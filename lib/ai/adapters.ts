@@ -34,7 +34,7 @@ export function geminiAdapter(apiKey = process.env.GEMINI_API_KEY): ChatModel | 
             // The full schema is "too many states" for Gemini: JSON mode plus the schema in the prompt.
             input: req.json ? `${req.user}\n\nReturn one JSON object matching this JSON Schema, no other text:\n${JSON.stringify(req.json.schema)}` : req.user,
             store: false,
-            generation_config: { temperature: req.temperature ?? 0.3, max_output_tokens: Math.max(req.maxTokens ?? 600, 3000) },
+            generation_config: { temperature: req.temperature ?? 0.3, max_output_tokens: Math.max(req.maxTokens ?? 600, 3000), thinking_level: "minimal" },
             ...(req.json ? { response_format: { type: "text" as const, mime_type: "application/json" as const } } : {}),
           },
           { signal: AbortSignal.timeout(config.ai.timeoutMs) },
