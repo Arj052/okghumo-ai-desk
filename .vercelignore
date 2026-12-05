@@ -1,0 +1,8 @@
+# Never upload secrets or local state to Vercel.
+.env*
+!.env.example
+supabase/.env
+supabase/.temp
+supabase/.branches
+node_modules
+.next
