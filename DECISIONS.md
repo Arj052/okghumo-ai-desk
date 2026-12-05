@@ -152,3 +152,9 @@ Lines not marked as drafts state facts: counts and prices from `data/seed_data.j
 3. **Brand (Q4):** the logo is a simple ring-and-dot mark with the word "OkGhumo". Is there a real logo?
 4. **Map coordinates:** the route uses approximate real coordinates for Bir, Rishikesh, Jaipur and Varkala (`lib/landing/copy.ts`). Confirm or correct.
 5. **Lighthouse:** not measured yet. The hero video is about 1 MB; it loads only on the first screen and never plays with reduced motion.
+
+## Sarvam tuning (2026-12-05)
+- Extraction uses `sarvam-105b` with `reasoning_effort: low` and JSON mode (schema in the prompt). Strict json_schema made it loop to max_tokens.
+- Replies use `sarvam-105b-conversations` (no reasoning), so replies are no longer cut off.
+- `parseExtraction` fills only missing empty lists, nulls and false flags before validating. It never fills facts.
+- Retested live: prices, age and weight limits, a Hinglish booking request and prompt injection all answer correctly in 3–14 s.
