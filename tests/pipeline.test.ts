@@ -210,3 +210,14 @@ describe("alternatives", () => {
     expect(parsed.alternatives_for_people_who_cannot_join?.length ?? 0).toBeGreaterThan(0);
   });
 });
+
+describe("ticket priority", () => {
+  it("a later, less urgent turn does not overwrite a safety ticket", async () => {
+    const store = newConversation("op_ganga");
+    await turn(store, null, "I have back pain, can I do bungee?");
+    const r = await turn(store, null, "How much is rafting for 4 people?");
+    expect(store.tickets).toHaveLength(1);
+    expect(r.ticket).toMatchObject({ type: "safety", status: "needs_human" });
+    expect(r.ticket!.summary).toMatch(/back_spine/);
+  });
+});

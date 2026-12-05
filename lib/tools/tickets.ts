@@ -48,15 +48,19 @@ export async function createOrUpdateTicket(
 
   if (existing) {
     const status = strongerStatus(existing.status, input.status);
+    // A less urgent turn never rewrites a more urgent ticket (a safety question stays a safety ticket).
+    const weaker = STATUS_RANK[input.status] < STATUS_RANK[existing.status] || (existing.type === "safety" && input.type !== "safety");
+    const type = weaker ? existing.type : input.type;
+    const summary = weaker ? existing.summary : input.summary;
     const changes: Record<string, { from: unknown; to: unknown }> = {};
-    if (existing.type !== input.type) changes.type = { from: existing.type, to: input.type };
+    if (existing.type !== type) changes.type = { from: existing.type, to: type };
     if (existing.status !== status) changes.status = { from: existing.status, to: status };
     if (amount && existing.amount_at_stake_inr !== amount) changes.amount_at_stake_inr = { from: existing.amount_at_stake_inr, to: amount };
-    if (existing.summary !== input.summary) changes.summary = { from: existing.summary, to: input.summary };
+    if (existing.summary !== summary) changes.summary = { from: existing.summary, to: summary };
     ticket = await store.updateTicket(existing.id, {
-      type: input.type,
+      type,
       status,
-      summary: input.summary,
+      summary,
       amount_at_stake_inr: amount || existing.amount_at_stake_inr,
       due_note: input.due_note ?? existing.due_note,
     });
