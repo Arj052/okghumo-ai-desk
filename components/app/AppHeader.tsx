@@ -35,7 +35,17 @@ async function UserArea() {
       <DemoSwitch current={user?.role ?? null} />
       {user ? (
         <>
+          {user.role && (
+            <span className="rounded-full border-2 border-fg bg-lime px-3 py-1 text-sm font-bold text-fg">
+              {user.role === "agency" ? "Travel agency" : user.role === "operator" ? "Operator" : "Customer"}
+            </span>
+          )}
           {user.role === "customer" && (
+            <Link href="/customer" className="min-h-11 content-center px-2 text-base underline">
+              My desk
+            </Link>
+          )}
+          {(user.role === "customer" || user.role === "agency") && (
             <Link href="/customer/tickets" className="min-h-11 content-center px-2 text-base underline">
               My requests
             </Link>

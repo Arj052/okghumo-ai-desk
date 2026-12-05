@@ -95,3 +95,31 @@ body {
     scroll-behavior: smooth;
   }
 }
+
+/*
+ * Role desks (customer, agency, operator). Design from the Lovable prototype "OkGhumo Adventure Desk":
+ * hard ink outlines, a chunky offset shadow, a coral-to-magenta hero and a lime accent.
+ */
+:root {
+  --lime: #c6ec4f;
+  --magenta: #b4236a;
+  --ok: #17703f;
+  --warn: #f2c94c;
+}
+@theme inline {
+  --color-lime: var(--lime);
+  --color-magenta: var(--magenta);
+  --color-ok: var(--ok);
+  --color-warn: var(--warn);
+}
+@utility pop { box-shadow: 4px 4px 0 0 var(--fg); }
+@utility bg-hero { background-image: linear-gradient(135deg, var(--red), var(--magenta)); }
+@keyframes wiggle { 0%, 100% { transform: rotate(0) } 25% { transform: rotate(-4deg) } 75% { transform: rotate(4deg) } }
+@utility hover-wiggle { &:hover { animation: wiggle 0.4s ease-in-out; } }
+@keyframes mic-pulse { 0% { box-shadow: 0 0 0 0 color-mix(in srgb, var(--red) 60%, transparent) } 100% { box-shadow: 0 0 0 32px transparent } }
+@utility animate-mic { animation: mic-pulse 1.2s ease-out infinite; }
+@keyframes pop-in { from { transform: scale(0.94); opacity: 0 } to { transform: scale(1); opacity: 1 } }
+@utility animate-pop-in { animation: pop-in 0.25s ease-out; }
+@media (prefers-reduced-motion: reduce) {
+  .hover-wiggle:hover, .animate-mic, .animate-pop-in { animation: none !important; }
+}

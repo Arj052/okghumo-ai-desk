@@ -4,7 +4,7 @@ import { switchView } from "@/lib/session-actions";
  * Demo switch (brief 7.2). Shown only when NEXT_PUBLIC_DEMO_SWITCH=true.
  * Self-contained: delete this file and its one use in AppHeader to remove it.
  */
-export function DemoSwitch({ current }: { current: "operator" | "customer" | null }) {
+export function DemoSwitch({ current }: { current: "operator" | "customer" | "agency" | null }) {
   if (process.env.NEXT_PUBLIC_DEMO_SWITCH !== "true") return null;
 
   const item = (view: "operator" | "customer", label: string) => {
