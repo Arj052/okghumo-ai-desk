@@ -19,13 +19,6 @@ export class ProviderError extends Error {
   }
 }
 
-/** Gemini's structured output takes a JSON Schema subset: drop keywords it does not use. */
-function forGemini(schema: Record<string, unknown>): Record<string, unknown> {
-  const { $schema: _s, ...rest } = schema;
-  void _s;
-  return rest;
-}
-
 export function geminiAdapter(apiKey = process.env.GEMINI_API_KEY): ChatModel | null {
   if (!apiKey) return null;
   const client = new GoogleGenAI({ apiKey });
@@ -38,10 +31,11 @@ export function geminiAdapter(apiKey = process.env.GEMINI_API_KEY): ChatModel | 
           {
             model: config.gemini.model,
             system_instruction: req.system,
-            input: req.user,
+            // The full schema is "too many states" for Gemini: JSON mode plus the schema in the prompt.
+            input: req.json ? `${req.user}\n\nReturn one JSON object matching this JSON Schema, no other text:\n${JSON.stringify(req.json.schema)}` : req.user,
             store: false,
-            generation_config: { temperature: req.temperature ?? 0.3, max_output_tokens: req.maxTokens ?? 600 },
-            ...(req.json ? { response_format: { type: "text" as const, mime_type: "application/json" as const, schema: forGemini(req.json.schema) } } : {}),
+            generation_config: { temperature: req.temperature ?? 0.3, max_output_tokens: Math.max(req.maxTokens ?? 600, 3000) },
+            ...(req.json ? { response_format: { type: "text" as const, mime_type: "application/json" as const } } : {}),
           },
           { signal: AbortSignal.timeout(config.ai.timeoutMs) },
         );
