@@ -1,6 +1,17 @@
 /** Every model name, endpoint and limit lives here (project brief section 3). */
 
 export const config = {
+  auth: {
+    /**
+     * DEMO: no SMS or email provider is connected, so the one-time code is returned to the page and
+     * shown on screen, clearly labelled. Set to false once Twilio / an SMTP sender is wired in.
+     */
+    demoOtp: true,
+    otpTtlSeconds: 300,
+    otpMaxAttempts: 5,
+    minPasswordLength: 8,
+  },
+
   /** Every timestamp the customer or operator sees is in this zone. */
   timeZone: "Asia/Kolkata",
 

@@ -5,15 +5,17 @@ import { z } from "zod";
 import { getCurrentUser } from "@/lib/auth";
 import { ensureCustomerForProfile, linkGuestToProfile } from "@/lib/guest";
 import { operators } from "@/lib/landing/data";
-import { safeNext } from "@/lib/safe-next";
+import { config } from "@/lib/config";
+import { createAdminClient } from "@/lib/supabase/admin";
 import { createClient } from "@/lib/supabase/server";
 
 const operatorIds = operators.map((o) => o.id) as [string, ...string[]];
 
+const Name = z.string().trim().min(2).max(80);
 const ChooseRole = z.discriminatedUnion("role", [
-  z.object({ role: z.literal("customer"), next: z.string().optional() }),
-  z.object({ role: z.literal("agency"), next: z.string().optional() }),
-  z.object({ role: z.literal("operator"), operatorId: z.enum(operatorIds), next: z.string().optional() }),
+  z.object({ name: Name, role: z.literal("customer"), next: z.string().optional() }),
+  z.object({ name: Name, role: z.literal("agency"), next: z.string().optional() }),
+  z.object({ name: Name, role: z.literal("operator"), operatorId: z.enum(operatorIds), next: z.string().optional() }),
 ]);
 
 /** Sign-up role picker: customer, travel agency or operator. Each opens its own desk. */
@@ -22,7 +24,10 @@ export async function chooseRole(formData: FormData) {
   if (!user) redirect("/login?next=/welcome");
 
   const parsed = ChooseRole.safeParse(Object.fromEntries(formData));
-  if (!parsed.success) redirect("/welcome?error=pick");
+  if (!parsed.success) {
+    const name = String(formData.get("name") ?? "").trim();
+    redirect(`/welcome?error=${name.length < 2 ? "name" : "pick"}`);
+  }
   const input = parsed.data;
 
   const supabase = await createClient();
@@ -30,20 +35,17 @@ export async function chooseRole(formData: FormData) {
     // TODO(prod): operator claim and verification. Dev shortcut: any signed-in user can pick a seeded operator.
     const { error } = await supabase
       .from("profiles")
-      .update({ role: "operator", operator_id: input.operatorId })
+      .update({ role: "operator", operator_id: input.operatorId, display_name: input.name })
       .eq("id", user.id);
     if (error) redirect("/welcome?error=save");
-    const next = safeNext(input.next, "/operator");
-    redirect(next.startsWith("/operator") ? next : "/operator");
+    redirect("/welcome/password");
   }
 
-  const { error } = await supabase.from("profiles").update({ role: input.role }).eq("id", user.id);
+  const { error } = await supabase.from("profiles").update({ role: input.role, display_name: input.name }).eq("id", user.id);
   if (error) redirect("/welcome?error=save");
-  await ensureCustomerForProfile(user.id, user.displayName);
+  await ensureCustomerForProfile(user.id, input.name);
   await linkGuestToProfile(user.id);
-  const home = input.role === "agency" ? "/agency" : "/customer";
-  const next = safeNext(input.next, home);
-  redirect(next.startsWith("/operator") || next === "/chat" || next.startsWith("/agency") || next === "/customer" ? home : next);
+  redirect("/welcome/password");
 }
 
 const SwitchView = z.object({ view: z.enum(["operator", "customer"]) });
@@ -69,4 +71,24 @@ export async function switchView(formData: FormData) {
   await supabase.from("profiles").update({ role: "customer" }).eq("id", user.id);
   await ensureCustomerForProfile(user.id, user.displayName);
   redirect("/customer");
+}
+
+const SetPassword = z
+  .object({ password: z.string().min(config.auth.minPasswordLength).max(200), confirm: z.string() })
+  .refine((v) => v.password === v.confirm, { path: ["confirm"] });
+
+/** Last onboarding step. Supabase Auth stores only a bcrypt hash of the password. */
+export async function setPassword(formData: FormData) {
+  const user = await getCurrentUser();
+  if (!user) redirect("/login");
+  const parsed = SetPassword.safeParse(Object.fromEntries(formData));
+  if (!parsed.success) {
+    const short = String(formData.get("password") ?? "").length < config.auth.minPasswordLength;
+    redirect(`/welcome/password?error=${short ? "short" : "match"}`);
+  }
+  const supabase = await createClient();
+  const { error } = await supabase.auth.updateUser({ password: parsed.data.password });
+  if (error) redirect(`/welcome/password?error=${/weak|pwned|leaked/i.test(error.message) ? "weak" : "save"}`);
+  await createAdminClient().from("profiles").update({ password_set: true }).eq("id", user.id);
+  redirect(user.role === "operator" ? "/operator" : user.role === "agency" ? "/agency" : "/customer");
 }

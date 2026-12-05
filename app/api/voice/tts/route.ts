@@ -1,4 +1,5 @@
 import { NextResponse } from "next/server";
+import { getCurrentUser } from "@/lib/auth";
 import { rateLimit } from "@/lib/rateLimit";
 import { z } from "zod";
 import { config } from "@/lib/config";
@@ -10,6 +11,8 @@ const Body = z.object({ text: z.string().trim().min(1).max(config.sarvam.ttsMaxC
 export async function POST(request: Request) {
   const limited = await rateLimit(request, "tts");
   if (limited) return limited;
+  // Sign-in is required everywhere now (no guest chat).
+  if (!(await getCurrentUser().catch(() => null))) return NextResponse.json({ error: "sign_in" }, { status: 401 });
   const key = process.env.SARVAM_API_KEY;
   if (!key) return NextResponse.json({ error: "voice_unavailable" }, { status: 503 });
   const parsed = Body.safeParse(await request.json().catch(() => null));

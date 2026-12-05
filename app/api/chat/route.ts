@@ -1,4 +1,5 @@
 import { NextResponse } from "next/server";
+import { getCurrentUser } from "@/lib/auth";
 import { rateLimit } from "@/lib/rateLimit";
 import { z } from "zod";
 import { modelFor } from "@/lib/ai/adapters";
@@ -22,6 +23,8 @@ const MAX_BODY_BYTES = 8 * 1024;
 export async function POST(request: Request) {
   const limited = await rateLimit(request, "chat");
   if (limited) return limited;
+  // Sign-in is required everywhere now (no guest chat).
+  if (!(await getCurrentUser().catch(() => null))) return NextResponse.json({ error: "sign_in" }, { status: 401 });
   if (Number(request.headers.get("content-length") ?? 0) > MAX_BODY_BYTES) return NextResponse.json({ error: "too_large" }, { status: 413 });
   const parsed = Body.safeParse(await request.json().catch(() => null));
   if (!parsed.success) return NextResponse.json({ error: "bad_request" }, { status: 400 });

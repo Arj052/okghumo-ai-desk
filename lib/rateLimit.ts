@@ -12,6 +12,8 @@ export const limits = {
   chat: { limit: 20, windowSeconds: 60 },
   stt: { limit: 15, windowSeconds: 60 },
   tts: { limit: 20, windowSeconds: 60 },
+  otp: { limit: 5, windowSeconds: 600 },
+  login: { limit: 10, windowSeconds: 600 },
 } as const;
 
 export function clientKey(request: Request): string {

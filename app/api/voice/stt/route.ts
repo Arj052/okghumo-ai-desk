@@ -1,4 +1,5 @@
 import { NextResponse } from "next/server";
+import { getCurrentUser } from "@/lib/auth";
 import { rateLimit } from "@/lib/rateLimit";
 import { config } from "@/lib/config";
 
@@ -13,6 +14,8 @@ const TYPES = /^audio\/(webm|ogg|mp4|mpeg|wav|x-wav|aac)/;
 export async function POST(request: Request) {
   const limited = await rateLimit(request, "stt");
   if (limited) return limited;
+  // Sign-in is required everywhere now (no guest chat).
+  if (!(await getCurrentUser().catch(() => null))) return NextResponse.json({ error: "sign_in" }, { status: 401 });
   const key = process.env.SARVAM_API_KEY;
   if (!key) return NextResponse.json({ error: "voice_unavailable" }, { status: 503 });
 
