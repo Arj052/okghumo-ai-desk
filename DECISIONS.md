@@ -10,6 +10,22 @@ Every answer from the team that changes the build. Re-read before each milestone
 | 2026-12-05 | Who does the landing page speak to first? | **Operators first.** Customers are a second call to action. | Landing page copy, section order, hero, calls to action |
 | 2026-12-05 | Build the landing page now? | Team said "continue making it" after sending the prompt. Built milestone 1b ahead of milestone 1, with draft copy marked on the page. | Landing page `/`, stub pages `/chat`, `/operator` |
 
+## Milestone 1 notes (2026-12-05)
+
+Choices made while building, for the team to confirm or change:
+
+| Topic | What was built | Where |
+|---|---|---|
+| Local database | Its own local Supabase stack on ports 54420–54429 (API 54421, database 54422), so it runs beside the `okghumo-copilot` stack already on 54321. Studio, storage, email, edge functions and analytics are off to save memory. | `supabase/config.jsonc` |
+| Startup check | In production a missing variable stops the server. In development it prints the list and keeps serving, so the landing page works before the Sarvam and Gemini keys exist. Features that need a missing key fail when used, with the same message. | `instrumentation.ts`, `lib/env.ts` |
+| `.env.local` | Filled with the local stack's values, which are the Supabase CLI's public defaults. `SARVAM_API_KEY` and `GEMINI_API_KEY` are empty for you to add. Not committed. | `.env.local` |
+| Activity fields | Core fields are columns; every other field from the data (cancellation, weather policy, exclusions, surcharges, weight bands, blackouts, conflict notes, notes) is kept unchanged in `activities.details`. Null stays null. | migration `core_schema` |
+| Demo customers' memory | The data does not say which operator a memory belongs to. The seed takes it from that customer's demo tickets (each has tickets with exactly one operator) and stops with an error if that is ever ambiguous. | `scripts/seed.ts` |
+| Seat holds | Not seeded. t_001 says "slot held" but the data gives no slot or seat count, so nothing was invented. | open question 21 |
+| Re-running the seed | Upserts on stable keys. It resets seeded rows (slot seat counts, the 20 demo tickets) to the file's values, and leaves rows created by the app alone. | `scripts/seed.ts` |
+| Profile role | A signed-in user can set their own role and pick any seeded operator. This is the dev shortcut from brief 7.2, marked `TODO(prod)`. | migration `core_schema` |
+| Operators writing directly | Operators may update their own tickets and add `operator` events to them. AI and system events, slots, holds and memory are written by the server only. | migration `row_level_security` |
+
 ## Where the build departs from the Draftly brief, and why
 
 The project brief (CLAUDE_CODE_PROMPT_v3.md) wins over the Draftly brief where they disagree.
