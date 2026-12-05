@@ -158,3 +158,11 @@ Lines not marked as drafts state facts: counts and prices from `data/seed_data.j
 - Replies use `sarvam-105b-conversations` (no reasoning), so replies are no longer cut off.
 - `parseExtraction` fills only missing empty lists, nulls and false flags before validating. It never fills facts.
 - Retested live: prices, age and weight limits, a Hinglish booking request and prompt injection all answer correctly in 3–14 s.
+
+## Role desks (2026-12-06)
+- Sign-up asks: customer, travel agency or operator. Each opens its own desk: `/customer`, `/agency`, `/operator`. New `agency` role in `profiles`.
+- Design came from a Lovable prototype ("OkGhumo Adventure Desk", design only, mock data) and was ported by hand. The Lovable project is not used at runtime.
+- `/customer` is open to guests (the chat already was). `/agency` needs a signed-in agency (proxy plus page check). `/operator` is unchanged.
+- The operator assistant (`/api/operator/chat`) is read-only. It answers from the operator's own dashboard data, and replies with numbers that are not in the data are replaced by the code-built briefing.
+- Gemini runs with `thinking_level: minimal`: replies dropped from timeouts of 20 s or more to about 1.5 s per call.
+- DRAFT wording waiting for team approval: Gen Z customer copy, agency copy, operator assistant copy (EN/HI).
