@@ -1,4 +1,5 @@
 import { NextResponse } from "next/server";
+import { rateLimit } from "@/lib/rateLimit";
 import { config } from "@/lib/config";
 
 /**
@@ -10,9 +11,12 @@ const MAX_BYTES = 5 * 1024 * 1024;
 const TYPES = /^audio\/(webm|ogg|mp4|mpeg|wav|x-wav|aac)/;
 
 export async function POST(request: Request) {
+  const limited = await rateLimit(request, "stt");
+  if (limited) return limited;
   const key = process.env.SARVAM_API_KEY;
   if (!key) return NextResponse.json({ error: "voice_unavailable" }, { status: 503 });
 
+  if (Number(request.headers.get("content-length") ?? 0) > MAX_BYTES + 64 * 1024) return NextResponse.json({ error: "bad_audio" }, { status: 413 });
   const form = await request.formData().catch(() => null);
   const file = form?.get("file");
   if (!(file instanceof Blob) || file.size === 0) return NextResponse.json({ error: "no_audio" }, { status: 400 });

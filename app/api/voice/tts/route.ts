@@ -1,4 +1,5 @@
 import { NextResponse } from "next/server";
+import { rateLimit } from "@/lib/rateLimit";
 import { z } from "zod";
 import { config } from "@/lib/config";
 
@@ -7,6 +8,8 @@ import { config } from "@/lib/config";
 const Body = z.object({ text: z.string().trim().min(1).max(config.sarvam.ttsMaxChars), language: z.enum(["en", "hi", "hinglish"]) });
 
 export async function POST(request: Request) {
+  const limited = await rateLimit(request, "tts");
+  if (limited) return limited;
   const key = process.env.SARVAM_API_KEY;
   if (!key) return NextResponse.json({ error: "voice_unavailable" }, { status: 503 });
   const parsed = Body.safeParse(await request.json().catch(() => null));
