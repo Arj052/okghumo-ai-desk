@@ -1,7 +1,7 @@
 import "server-only";
 import type { SupabaseClient } from "@supabase/supabase-js";
 import { createAdminClient } from "@/lib/supabase/admin";
-import type { HoldRow, MemoryEvent, Store, TicketEvent, TicketRow } from "./store";
+import type { ConversationRow, HoldRow, MemoryEvent, MessageRow, Store, TicketEvent, TicketRow } from "./store";
 import type { Slot } from "./types";
 
 /**
@@ -112,5 +112,22 @@ export class SupabaseStore implements Store {
     const { id: _id, ...rest } = patch;
     void _id;
     check(await this.db.from("slots").update({ ...rest, updated_at: new Date().toISOString() }).eq("id", id), "updateSlot");
+  }
+
+  async getConversation(id: string) {
+    const row = check(
+      await this.db.from("conversations").select("id, customer_id, operator_id, channel, out_of_scope_streak").eq("id", id).maybeSingle(),
+      "getConversation",
+    );
+    return (row as ConversationRow | null) ?? null;
+  }
+
+  async setOutOfScopeStreak(id: string, streak: number) {
+    check(await this.db.from("conversations").update({ out_of_scope_streak: streak, updated_at: new Date().toISOString() }).eq("id", id), "setOutOfScopeStreak");
+  }
+
+  async insertMessage(row: MessageRow) {
+    const res = check(await this.db.from("messages").insert(row).select("id").single(), "insertMessage") as { id: string };
+    return res.id;
   }
 }

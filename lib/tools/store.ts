@@ -50,6 +50,22 @@ export type MemoryEvent = {
   source_message_id: string | null;
 };
 
+export type ConversationRow = {
+  id: string;
+  customer_id: string;
+  operator_id: string;
+  channel: "voice" | "text";
+  out_of_scope_streak: number;
+};
+
+export type MessageRow = {
+  conversation_id: string;
+  role: "customer" | "ai" | "system";
+  content: string;
+  input_mode: "voice" | "text" | null;
+  tool_calls: Record<string, unknown> | null;
+};
+
 export interface Store {
   findOpenTicket(q: {
     operator_id: string;
@@ -72,6 +88,11 @@ export interface Store {
 
   slotsForActivity(activityId: string): Promise<Slot[]>;
   updateSlot(id: string, patch: Partial<Slot>): Promise<void>;
+
+  getConversation(id: string): Promise<ConversationRow | null>;
+  setOutOfScopeStreak(id: string, streak: number): Promise<void>;
+  /** Returns the new message id. */
+  insertMessage(row: MessageRow): Promise<string>;
 }
 
 /** In-memory Store for tests and local experiments. */
@@ -82,10 +103,13 @@ export class MemoryStore implements Store {
   memory = new Map<string, Record<string, unknown>>();
   memoryEvents: MemoryEvent[] = [];
   slots: Slot[] = [];
+  conversations: ConversationRow[] = [];
+  messages: (MessageRow & { id: string })[] = [];
   private n = 0;
   private now = () => new Date(Date.UTC(2026, 11, 5, 8, 0, this.n++)).toISOString();
 
-  constructor(init?: { slots?: Slot[]; tickets?: TicketRow[]; holds?: HoldRow[] }) {
+  constructor(init?: { slots?: Slot[]; tickets?: TicketRow[]; holds?: HoldRow[]; conversations?: ConversationRow[] }) {
+    this.conversations = init?.conversations?.map((c) => ({ ...c })) ?? [];
     this.slots = init?.slots?.map((s) => ({ ...s })) ?? [];
     this.tickets = init?.tickets?.map((t) => ({ ...t })) ?? [];
     this.holds = init?.holds?.map((h) => ({ ...h })) ?? [];
@@ -148,5 +172,18 @@ export class MemoryStore implements Store {
   async updateSlot(id: string, patch: Partial<Slot>) {
     const s = this.slots.find((x) => x.id === id);
     if (s) Object.assign(s, patch);
+  }
+  async getConversation(id: string) {
+    const c = this.conversations.find((x) => x.id === id);
+    return c ? { ...c } : null;
+  }
+  async setOutOfScopeStreak(id: string, streak: number) {
+    const c = this.conversations.find((x) => x.id === id);
+    if (c) c.out_of_scope_streak = streak;
+  }
+  async insertMessage(row: MessageRow) {
+    const id = `m_${this.messages.length + 1}`;
+    this.messages.push({ ...row, id });
+    return id;
   }
 }

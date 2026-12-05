@@ -21,6 +21,10 @@ Every answer from the team that changes the build. Re-read before each milestone
 | 2026-12-05 | The 9 guests on the cancelled 3 pm rafting slot (Q21) | Create 3 clearly fake demo groups (4 + 3 + 2 = 9 guests), marked as demo data. | `scripts/seed.ts`, slot cancel / reschedule flow, s05 |
 | 2026-12-05 | Demo date (Q24) | Fixed at 5 Dec 2026, the data's start date; the UI says the date is simulated. | `lib/config.ts` (`demoToday`) |
 | 2026-12-05 | AI models | Read the Sarvam and Google AI Studio docs, then ask the team before milestone 4. | `lib/config.ts` |
+| 2026-12-05 | AI models (asked after reading the docs) | Text: `gemini-3.6-flash` through the Interactions API (`@google/genai` `client.interactions.create`, JSON schema output). Voice: Sarvam `saaras:v4` speech-to-text in `codemix` mode, `sarvam-105b` chat (reasoning off), `bulbul:v3` text-to-speech with the API default speaker `shubh`. | `lib/config.ts`, `lib/ai/adapters.ts` |
+| 2026-12-05 | Provider failure | Cross-fallback: text tries Gemini then Sarvam, voice tries Sarvam then Gemini. If both fail: the safe template and a `needs_human` ticket. | `lib/ai/llm.ts`, `lib/ai/pipeline.ts` |
+| 2026-12-05 | Discount ticket status | `pending_operator` (follows s46 and `policies.discount`, not brief 7.5's needs_human). | `lib/ai/plan.ts` |
+| 2026-12-05 | Borderline ticket type | Borderline weight or height limit = `safety`; borderline age = `enquiry`; both `needs_human` (matches s07, s09, s42). | `lib/ai/plan.ts` |
 
 ## Milestone 1 notes (2026-12-05)
 
@@ -65,6 +69,20 @@ Choices made while building, for the team to confirm or change:
 | Seed additions | Shared slot generation in `lib/data/seed.ts` so the seed and tests see the same slots. Adds the Q20 override (6 Dec 11 am rafting, 20 booked, matching t_002's "4 seats left") and the Q21 demo groups A, B and C (4 + 3 + 2 guests, confirmed holds on the 5 Dec 3 pm rafting slot). Re-running the seed gives the same result. | `lib/data/seed.ts`, `scripts/seed.ts` |
 | Tests | 55 tool tests plus the milestone 2 tests: 63 pass. | `tests/tools.test.ts` |
 
+## Milestone 4 notes (2026-12-05)
+
+| Topic | What was built | Where |
+|---|---|---|
+| Turn pipeline | One function for voice and text: save the message, safety gate, off-topic cap, extraction (one retry on bad JSON, then a clarifying question), safety check, route by intent, tools, ticket and hold, memory, compose, validate, save. | `lib/ai/pipeline.ts` |
+| Code decides | `planTurn` runs the tools and picks the ticket type and status from the results (strongest status wins). The composer sees only these facts. Unverified rules escalate only when eligibility is asked (brief section 6). When someone cannot join, code lists the operator's other activities they pass, so the composer can suggest one. | `lib/ai/plan.ts` |
+| Extraction fields added | Beyond the brief's list: `hours_before` (as stated by the customer), `combo_activity_ids`, `extras` (rental, bike size), `policy_topic` and `has_unrelated_part`. Still only what the customer said; code computes everything. | `lib/ai/schema.ts` |
+| Weather words | `storm` / `rain` in a reschedule or cancellation request with no other safety topic and no safety flag go to the reschedule flow (Q17, s11). Any other weather safety question stops at the safety template. | `lib/ai/pipeline.ts` |
+| Off-topic cap | After 3 off-topic messages in a row, no LLM call until a message looks on-topic by a code-only check (booking words or an activity name). The safety gate still runs. Small talk neither raises nor resets the count. | `lib/ai/pipeline.ts` |
+| Validator | Numbers must appear in the tool results or the customer's words (12-hour forms of slot times allowed); no booked / confirmed / reserved without a confirmed hold (negations like "not confirmed yet" pass); no discount offers; no "it is safe", "don't worry" or weather forecasts. A blocked reply becomes the "operator will confirm" template and a `validator_blocked` ticket event. | `lib/ai/validator.ts` |
+| Logging | Each AI message stores route, ticket id and per-call provider, latency and tokens; no message text in logs. | `lib/ai/pipeline.ts` |
+| Not yet tried against the live APIs | No AI keys are set yet, so the adapters are built from the docs and the SDK types but not called for real. Gemini gets the Zod JSON schema minus `$schema`; if it rejects a keyword, the fix is in `forGemini`. | `lib/ai/adapters.ts` |
+| Tests | Every scenario through the pipeline with a mocked LLM (`npm run test:scenarios`), plus safety gate, off-topic cap, validator, adversarial, provider fallback and saving tests. 142 pass in all. | `tests/scenarios.test.ts`, `tests/pipeline.test.ts` |
+
 ## Where the build departs from the Draftly brief, and why
 
 The project brief (CLAUDE_CODE_PROMPT_v3.md) wins over the Draftly brief where they disagree.
@@ -80,6 +98,8 @@ The project brief (CLAUDE_CODE_PROMPT_v3.md) wins over the Draftly brief where t
 | Map of the Norway coast | Same image, with a route through 4 Indian locations | Placeholder until the team has an India map (see open questions) |
 
 ## Placeholders waiting for real copy
+
+**Customer message templates (`lib/i18n.ts`):** small talk, out of scope, final redirect, clarify, fallback, "operator will confirm" and "bookings only" note, in English, Hindi and Hinglish, are drafts in the "friendly and short" tone (Q14). Only the safety message's Hinglish and English come from the data; its Hindi is a draft translation.
 
 Draft lines show a dotted red underline on the page. All copy lives in `lib/landing/copy.ts`; replace a `draft("…")` with the final wording and it becomes final.
 

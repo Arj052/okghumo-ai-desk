@@ -1,26 +1,35 @@
-/**
- * Every model name, endpoint and limit lives here (project brief section 3).
- *
- * Do not fill these from memory. Milestone 4 reads the current Sarvam and Gemini docs,
- * asks the team where the docs leave a choice, and records the answer in DECISIONS.md.
- */
+/** Every model name, endpoint and limit lives here (project brief section 3). */
 
 export const config = {
   /** Every timestamp the customer or operator sees is in this zone. */
   timeZone: "Asia/Kolkata",
 
+  /** Team answers, 2026-12-05 (DECISIONS.md "AI models"). Facts from the Sarvam and Google AI docs. */
   sarvam: {
-    // ASK (milestone 4): speech-to-text model for Hinglish, chat model, text-to-speech model,
-    // endpoints and the audio length limit, from the current Sarvam docs.
-    sttModel: null as string | null,
-    chatModel: null as string | null,
-    ttsModel: null as string | null,
-    maxAudioSeconds: null as number | null,
+    baseUrl: "https://api.sarvam.ai",
+    sttModel: "saaras:v4",
+    /** codemix keeps Hinglish as spoken (English words in Latin script, Hindi in Devanagari). */
+    sttMode: "codemix",
+    chatModel: "sarvam-105b",
+    ttsModel: "bulbul:v3",
+    /** API default speaker for bulbul:v3. */
+    ttsSpeaker: "shubh",
+    ttsMaxChars: 2500,
+    /** The sync speech-to-text endpoint is for clips under 30 seconds. */
+    maxAudioSeconds: 30,
   },
 
   gemini: {
-    // ASK (milestone 4): which Gemini Flash model is on the free tier today, from Google AI Studio docs.
-    model: null as string | null,
+    model: "gemini-3.6-flash",
+  },
+
+  ai: {
+    /** Typed messages go to Gemini, voice to Sarvam; each falls back to the other once. */
+    textProvider: "gemini" as "gemini" | "sarvam",
+    voiceProvider: "sarvam" as "gemini" | "sarvam",
+    timeoutMs: 20_000,
+    /** Below this extraction confidence the AI asks one short clarifying question. */
+    minConfidence: 0.5,
   },
 
   limits: {
