@@ -342,7 +342,7 @@ export function Footer() {
               </Link>
             </li>
             <li>
-              <Link href="/chat" className="inline-flex min-h-11 items-center hover:text-bg/70">
+              <Link href="/customer" className="inline-flex min-h-11 items-center hover:text-bg/70">
                 Customer chat
               </Link>
             </li>

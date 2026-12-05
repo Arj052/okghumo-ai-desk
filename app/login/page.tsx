@@ -42,7 +42,7 @@ async function SignInBox({ searchParams }: { searchParams: PageProps<"/login">["
         Continue with Google
       </a>
       {!forOperator && (
-        <Link href="/chat" className="mt-6 self-start text-lg underline">
+        <Link href="/customer" className="mt-6 self-start text-lg underline">
           Chat without signing in
         </Link>
       )}

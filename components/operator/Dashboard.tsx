@@ -5,7 +5,9 @@ import { getCurrentUser } from "@/lib/auth";
 import { setOperatorLang } from "@/lib/dashboard/actions";
 import { loadDashboard, type DashTicket } from "@/lib/dashboard/data";
 import { opLabels, type OpLabels } from "@/lib/dashboard/labels";
+import { briefing } from "@/lib/dashboard/assistant";
 import { CancelSlotForm } from "./CancelSlotForm";
+import { OperatorAssistant } from "./OperatorAssistant";
 import { Charts } from "./Charts";
 import { LiveRefresh } from "./LiveRefresh";
 import { TicketCard } from "./TicketCard";
@@ -52,6 +54,9 @@ export async function Dashboard({ searchParams }: { searchParams: Promise<Record
           </form>
         </div>
       </div>
+
+      {/* 0. Assistant: big chat with a large mic, the default view (key resets it when the language changes) */}
+      <OperatorAssistant key={lang} lang={lang} briefing={briefing(d, lang)} />
 
       {/* 1. While you were away (computed in code) */}
       <section className="rounded-xl border-2 border-fg bg-mist p-6">

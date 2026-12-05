@@ -1,7 +1,7 @@
 "use client";
 
 import Link from "next/link";
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useImperativeHandle, useRef, useState, type Ref } from "react";
 
 /**
  * Customer chat (brief 7.5 "Voice", section 9). Voice first: one large mic, record only after an
@@ -26,11 +26,29 @@ const TICKET_NOTE: Record<string, string> = {
   needs_human: "The operator will call you.",
 };
 
-export function Chat({ operators, initialOperator, welcomeBack }: { operators: Operator[]; initialOperator: string | null; welcomeBack: string | null }) {
+/** Lets the page ask the chat to send a message (e.g. "Request this" on an activity card). */
+export type ChatHandle = { ask: (text: string, operatorId: string) => void };
+
+export function Chat({
+  operators,
+  initialOperator,
+  welcomeBack,
+  intro,
+  ref,
+  startTyping = false,
+}: {
+  operators: Operator[];
+  initialOperator: string | null;
+  welcomeBack: string | null;
+  /** Opening line shown before the first message (not sent to the AI). */
+  intro?: string;
+  ref?: Ref<ChatHandle>;
+  startTyping?: boolean;
+}) {
   const [operatorId, setOperatorId] = useState<string | null>(initialOperator);
-  const [messages, setMessages] = useState<Msg[]>(welcomeBack ? [{ role: "ai", text: welcomeBack }] : []);
+  const [messages, setMessages] = useState<Msg[]>(welcomeBack ? [{ role: "ai", text: welcomeBack }] : intro ? [{ role: "ai", text: intro }] : []);
   const [conversationId, setConversationId] = useState<string | null>(null);
-  const [mode, setMode] = useState<"voice" | "text">("voice");
+  const [mode, setMode] = useState<"voice" | "text">(startTyping ? "text" : "voice");
   const [phase, setPhase] = useState<Phase>("idle");
   const [seconds, setSeconds] = useState(0);
   const [transcript, setTranscript] = useState("");
@@ -55,6 +73,16 @@ export function Chat({ operators, initialOperator, welcomeBack }: { operators: O
 
   const operator = operators.find((o) => o.id === operatorId) ?? null;
 
+  useImperativeHandle(ref, () => ({
+    ask(text, opId) {
+      if (opId !== operatorId) {
+        setOperatorId(opId);
+        setConversationId(null);
+      }
+      void send(text, "text", opId);
+    },
+  }));
+
   if (!operator) {
     return (
       <section className="grid gap-4">
@@ -78,9 +106,11 @@ export function Chat({ operators, initialOperator, welcomeBack }: { operators: O
     tick.current = null;
   }
 
-  async function send(text: string, channel: "voice" | "text") {
+  async function send(text: string, channel: "voice" | "text", forOperator?: string) {
     const clean = text.trim();
-    if (!clean || !operator) return;
+    const opId = forOperator ?? operator?.id;
+    if (!clean || !opId) return;
+    const sameOperator = opId === operatorId;
     setMessages((m) => [...m, { role: "customer", text: clean }]);
     setPhase("sending");
     setNotice(null);
@@ -88,7 +118,7 @@ export function Chat({ operators, initialOperator, welcomeBack }: { operators: O
       const res = await fetch("/api/chat", {
         method: "POST",
         headers: { "content-type": "application/json" },
-        body: JSON.stringify({ operator_id: operator.id, text: clean, channel, conversation_id: conversationId }),
+        body: JSON.stringify({ operator_id: opId, text: clean, channel, conversation_id: sameOperator ? conversationId : null }),
       });
       if (res.status === 429) throw new Error("slow");
       if (!res.ok) throw new Error("fail");
@@ -215,7 +245,7 @@ export function Chat({ operators, initialOperator, welcomeBack }: { operators: O
       <p className="rounded-md bg-mist px-4 py-3 text-lg">This is a demo with sample data. No real payments.</p>
 
       <ol className="grid gap-4" aria-live="polite">
-        {messages.length === 0 && <li className="text-xl text-fg/80">Ask about an activity, a date, prices, or age and weight rules.</li>}
+        {messages.length === 0 && <li className="text-xl text-fg/80">{intro ?? "Ask about an activity, a date, prices, or age and weight rules."}</li>}
         {messages.map((m, i) => (
           <li key={i} className={m.role === "customer" ? "justify-self-end" : "justify-self-start"}>
             <div className={`max-w-[38rem] rounded-2xl border-2 px-5 py-4 ${m.role === "customer" ? "border-fg bg-fg text-bg" : "border-fg bg-white"}`}>
