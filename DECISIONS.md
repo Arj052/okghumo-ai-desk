@@ -9,6 +9,18 @@ Every answer from the team that changes the build. Re-read before each milestone
 | 2026-12-05 | Repo name and folder (Q16, partial) | `okghumo-ai-desk`, private repo Arj052/okghumo-ai-desk, kept private until the team says otherwise | Whole project |
 | 2026-12-05 | Who does the landing page speak to first? | **Operators first.** Customers are a second call to action. | Landing page copy, section order, hero, calls to action |
 | 2026-12-05 | Build the landing page now? | Team said "continue making it" after sending the prompt. Built milestone 1b ahead of milestone 1, with draft copy marked on the page. | Landing page `/`, stub pages `/chat`, `/operator` |
+| 2026-12-05 | Proposed defaults Q8–Q12 | "Go with the proposed default" (exact answer). Q8: operator dashboard English + Hindi with a toggle. Q9: customers chat without signing in; Google sign-in only saves history. Q10: replies spoken only on a "Play reply" tap. Q11: transcripts only, no raw audio stored. Q12: operator dashboard plain and high-contrast, no Draftly motion. | `lib/i18n.ts`, `/chat`, `/operator`, voice routes |
+| 2026-12-05 | Tone (Q14) | Friendly and short. Template wording drafted in that tone and marked as drafts for the team to approve. | `lib/i18n.ts` |
+| 2026-12-05 | Languages (Q7, Q23) | English, Hindi, Hinglish for every operator. Malayalam not supported. | Extraction, composer, templates, STT language |
+| 2026-12-05 | Extra safety topics (Q13) | None: only the topics in `safety_escalation`. | Safety gate |
+| 2026-12-05 | Safety keyword matching (Q17) | Whole words only; drop "alone" (the extractor's `safety_flag` still catches it); s11's reschedule ticket wins over "storm". | `lib/ai/safetyGate.ts`, s11, s28 |
+| 2026-12-05 | conflict_note (Q18) | Borderline escalates: a value that fails only the stricter stored limit but passes the looser source escalates (`unknown`, `escalate: true`). s07 updated to expect escalate. | `lib/tools/eligibility.ts`, s07 |
+| 2026-12-05 | Camel safari two riders (Q19) | Follow the test case (s16): combined weight must be **under** 65 kg; exactly 65 is not allowed. | `lib/tools/eligibility.ts` |
+| 2026-12-05 | expect_ticket: null (Q22) | An `ai_resolved` ticket is allowed; null means nothing for the operator to do. Small talk and out-of-scope still never create a ticket. | Pipeline tests |
+| 2026-12-05 | t_002 seat count (Q20) | Add a slot override so the 11:00 rafting slot shows 4 seats left. | `scripts/seed.ts` (seed-side override, `data/` unchanged) |
+| 2026-12-05 | The 9 guests on the cancelled 3 pm rafting slot (Q21) | Create 3 clearly fake demo groups (4 + 3 + 2 = 9 guests), marked as demo data. | `scripts/seed.ts`, slot cancel / reschedule flow, s05 |
+| 2026-12-05 | Demo date (Q24) | Fixed at 5 Dec 2026, the data's start date; the UI says the date is simulated. | `lib/config.ts` (`demoToday`) |
+| 2026-12-05 | AI models | Read the Sarvam and Google AI Studio docs, then ask the team before milestone 4. | `lib/config.ts` |
 
 ## Milestone 1 notes (2026-12-05)
 
@@ -28,6 +40,18 @@ Choices made while building, for the team to confirm or change:
 | Hosting (2026-12-05) | Team asked to host on Vercel. Project `okghumo-ai-desk` on the Vercel Hobby team "grow", live at https://okghumo-ai-desk.vercel.app (the default address; Q15, custom domain, still open). Deployed from the CLI because the Vercel account has no GitHub login connection, so pushes do not auto-deploy. Hosted database: the 3 migrations pushed and `data/seed_data.json` seeded on 2026-12-05 (4 operators, 32 activities, 1,050 slots, 6 customers, 20 tickets). Vercel has the public Supabase URL and publishable key; `SUPABASE_SERVICE_ROLE_KEY`, `SARVAM_API_KEY` and `GEMINI_API_KEY` are not set there yet. Hosted Supabase Site URL is the live address; redirects allowed under it and `http://localhost:3110/**`. | `.vercelignore`, `lib/env.ts` |
 | Production startup check | A missing variable stops the production server only if built features need it (`requiredInProduction` in `lib/env.ts`: the Supabase URL and public key today). The rest are printed loudly. Turn each on in the milestone that first uses it. | `lib/env.ts`, `instrumentation.ts` |
 | Operators writing directly | Operators may update their own tickets and add `operator` events to them. AI and system events, slots, holds and memory are written by the server only. | migration `row_level_security` |
+
+## Milestone 2 notes (2026-12-05)
+
+| Topic | What was built | Where |
+|---|---|---|
+| Middleware | Next.js 16 renamed `middleware.ts` to `proxy.ts` (bundled docs `node_modules/next/dist/docs/app/api-reference/file-conventions/proxy.md`). It refreshes the Supabase session and protects `/operator/*` (signed-in operator with an operator picked), `/customer/*` and `/welcome` (signed in). `/chat` stays open to guests (Q9). | `proxy.ts` |
+| Session checks | `getClaims()` protects pages, never `getSession()`, per the Supabase server-side auth guide (supabase.com/docs/guides/auth/server-side/nextjs). | `lib/auth.ts`, `proxy.ts` |
+| Sign-in flow | Google PKCE started from a route handler so the code-verifier cookie goes with the redirect; `/auth/callback` exchanges the code, then sends new users to the role screen. Redirect targets are same-site paths only. | `app/auth/*`, `lib/safe-next.ts` |
+| Guest cookie | `okg_guest` = token + HMAC-SHA256 signature, httpOnly, 30 days. Signed with a key derived from `SUPABASE_SERVICE_ROLE_KEY` (hashed with a label), so no extra environment variable is needed. On sign-in as a customer the guest row is linked to the profile and the cookie is cleared (Q9). | `lib/guest-token.ts`, `lib/guest.ts` |
+| Demo switch | Signed in: flips `profiles.role` between operator and customer (operator needs a picked business first). Signed out: Operator view goes to sign-in, Customer view to the chat. One component, removable. | `components/app/DemoSwitch.tsx` |
+| Env name | The brief's `NEXT_PUBLIC_SUPABASE_ANON_KEY` holds the project's publishable key (`sb_publishable_…`); the Supabase guide calls it `NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY`. Same value. | `lib/env.ts` |
+| Tests | Vitest 5 (`npm test`); `@types/node` raised to 24 to match Node 24 and Vitest's peer range. | `vitest.config.ts`, `tests/` |
 
 ## Where the build departs from the Draftly brief, and why
 
