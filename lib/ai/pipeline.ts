@@ -112,7 +112,7 @@ export async function runTurn(deps: TurnDeps, input: TurnInput): Promise<TurnRes
 
   // 4. Safety: keyword or the extractor's flag. Weather words in a reschedule are about the slot (Q17, s11).
   const weatherOnlyReschedule = topics.length > 0 && topics.every((tp) => tp === WEATHER_TOPIC) && !!x && ["reschedule", "cancellation"].includes(x.intent) && !x.safety_flag;
-  if ((topics.length && !weatherOnlyReschedule) || x?.safety_flag) {
+  if ((topics.length && !weatherOnlyReschedule) || (x && flagSupported(x))) {
     const activity = activities.find((a) => a.id === (x?.activity_id ?? memory.activity_id)) ?? null;
     const ticket = await saveTicket({
       type: "safety",
@@ -192,7 +192,7 @@ export async function runTurn(deps: TurnDeps, input: TurnInput): Promise<TurnRes
   if (reply) {
     const verdict = validateReply({ reply, facts: plan.facts, customerText: text, hasConfirmedHold });
     if (!verdict.ok) {
-      deps.log?.("validator_blocked", { reason: verdict.reason });
+      deps.log?.("validator_blocked", { reason: verdict.reason, detail: verdict.detail });
       if (ticket) await store.insertTicketEvents([{ ticket_id: ticket.id, actor: "system", event: "validator_blocked", detail: { reason: verdict.reason } }]);
       reply = null;
       if (!ticket) ticket = await saveTicket({ type: "enquiry", status: "pending_operator", summary: `${activity ? `${activity.name}. ` : ""}The assistant's answer was held back. Customer said: "${text.slice(0, 200)}"`, amount_at_stake_inr: 0, promise: "The operator will reply" });
@@ -217,6 +217,18 @@ function withNote(reply: string, x: Extraction, lang: Lang) {
 
 async function saveMemory(store: Store, conv: { customer_id: string; operator_id: string }, x: Extraction, messageId: string) {
   await updateMemory(store, { customer_id: conv.customer_id, operator_id: conv.operator_id, patch: memoryPatch(x), source_message_id: messageId });
+}
+
+/**
+ * The extractor's safety_flag is a second net, but a flag on a person described only by age,
+ * weight or height is ignored: code checks those limits (seen live: "my 13 year old son" flagged).
+ */
+export function flagSupported(x: Extraction): boolean {
+  if (!x.safety_flag) return false;
+  const reason = x.group.some((p) => p.conditions.length > 0 || p.can_swim === false || p.has_guardian === false || p.can_stand_long === false);
+  if (reason) return true;
+  const onlyNumbers = x.group.length > 0 && x.group.every((p) => p.age != null || p.weight_kg != null || p.height_cm != null);
+  return !onlyNumbers;
 }
 
 const BOOKING_WORDS = /\b(book|booking|slot|seat|price|cost|kitna|kitne|rate|refund|cancel|reschedule|date|kal|tomorrow|today|aaj|age|weight|available|availability|group|log|people|ticket)\b/i;

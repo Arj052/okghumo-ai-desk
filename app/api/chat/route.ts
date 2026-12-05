@@ -41,7 +41,8 @@ export async function POST(request: Request) {
     const result = await runTurn(
       {
         store: new SupabaseStore(db),
-        model: modelFor(input.channel, () => console.warn("[chat] provider fallback")),
+        // Provider errors carry the status and the provider's own message, never the key.
+        model: modelFor(input.channel, (err) => console.warn("[chat] provider failed", err instanceof Error ? err.message : "unknown")),
         activities,
         today: DEMO_TODAY,
         log: (event, data) => console.info(`[chat] ${event}`, data),

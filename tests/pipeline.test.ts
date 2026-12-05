@@ -221,3 +221,11 @@ describe("ticket priority", () => {
     expect(r.ticket!.summary).toMatch(/back_spine/);
   });
 });
+
+describe("safety flag needs a reason", () => {
+  it("ignores a flag on a person described only by age (seen live)", async () => {
+    const store = newConversation("op_ganga");
+    const r = await turn(store, new MockModel({ extraction: { ...EXTRACTIONS.s01, safety_flag: true }, reply: "Minimum age is 14." }), "Can my 13 year old son do rafting?");
+    expect(r.route).toBe("answer");
+  });
+});

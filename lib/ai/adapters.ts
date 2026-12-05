@@ -51,7 +51,7 @@ export function geminiAdapter(apiKey = process.env.GEMINI_API_KEY): ChatModel | 
       } catch (err) {
         if (err instanceof ProviderError) throw err;
         const status = typeof (err as { status?: unknown }).status === "number" ? (err as { status: number }).status : null;
-        throw new ProviderError("gemini", status, "Gemini request failed");
+        throw new ProviderError("gemini", status, `Gemini request failed: ${String((err as Error)?.message ?? "").slice(0, 120)} ${String((err as { body?: unknown }).body ?? "").slice(0, 400)}`);
       }
     },
   };
@@ -80,9 +80,10 @@ export function sarvamAdapter(apiKey = process.env.SARVAM_API_KEY): ChatModel | 
               { role: "user", content: req.user },
             ],
             temperature: req.temperature ?? 0.3,
-            max_tokens: req.maxTokens ?? 600,
-            // Reasoning off: faster, and reasoning tokens would eat max_tokens.
-            reasoning_effort: null,
+            max_tokens: Math.max(req.maxTokens ?? 600, 2000),
+            // The API accepts only low | medium | high (null still reasons). Low keeps it fast;
+            // reasoning tokens count against max_tokens, so callers leave room.
+            reasoning_effort: "low",
             ...(req.json
               ? { response_format: { type: "json_schema", json_schema: { name: req.json.name, schema: req.json.schema, strict: true } } }
               : {}),
@@ -92,14 +93,14 @@ export function sarvamAdapter(apiKey = process.env.SARVAM_API_KEY): ChatModel | 
       } catch {
         throw new ProviderError("sarvam", null, "Sarvam request failed");
       }
-      if (!res.ok) throw new ProviderError("sarvam", res.status, `Sarvam returned ${res.status}`);
+      if (!res.ok) throw new ProviderError("sarvam", res.status, `Sarvam returned ${res.status}: ${(await res.text().catch(() => "")).slice(0, 300)}`);
       const body = (await res.json()) as {
         choices?: { message?: { content?: string | null }; finish_reason?: string }[];
         usage?: { total_tokens?: number };
       };
       const choice = body.choices?.[0];
       const text = choice?.message?.content ?? "";
-      if (!text || choice?.finish_reason === "length") throw new ProviderError("sarvam", res.status, "Empty or cut-off response");
+      if (!text || choice?.finish_reason === "length") throw new ProviderError("sarvam", res.status, `Empty or cut-off response (finish_reason ${choice?.finish_reason ?? "none"}, tokens ${body.usage?.total_tokens ?? "?"})`);
       return { text, provider: "sarvam", latencyMs: Date.now() - started, tokens: body.usage?.total_tokens ?? null };
     },
   };
