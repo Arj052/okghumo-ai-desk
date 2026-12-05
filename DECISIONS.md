@@ -1,0 +1,50 @@
+# Decisions
+
+Every answer from the team that changes the build. Re-read before each milestone.
+
+| Date | Question | Answer | Affects |
+|---|---|---|---|
+| 2026-12-05 | Which Draftly preset? (Q1) | SKERRY, https://www.draftly.space/templates/skerry | Milestone 1b, `/draftly/`, landing page `/` |
+| 2026-12-05 | Prompt or ZIP? (Q2) | Free build prompt, pasted by the team. Saved unedited in `draftly/preset-prompt.md`. | `draftly/`, `lib/design-tokens.ts`, `app/globals.css` |
+| 2026-12-05 | Repo name and folder (Q16, partial) | `okghumo-ai-desk`, private repo Arj052/okghumo-ai-desk, kept private until the team says otherwise | Whole project |
+| 2026-12-05 | Who does the landing page speak to first? | **Operators first.** Customers are a second call to action. | Landing page copy, section order, hero, calls to action |
+| 2026-12-05 | Build the landing page now? | Team said "continue making it" after sending the prompt. Built milestone 1b ahead of milestone 1, with draft copy marked on the page. | Landing page `/`, stub pages `/chat`, `/operator` |
+
+## Where the build departs from the Draftly brief, and why
+
+The project brief (CLAUDE_CODE_PROMPT_v3.md) wins over the Draftly brief where they disagree.
+
+| Draftly brief says | Built instead | Why |
+|---|---|---|
+| Deliver a static site (index.html, styles/, scripts/) | Next.js App Router components, same separation | Project brief section 3 names Next.js |
+| Keep the SKERRY copy until brand details arrive; no placeholder text | Operators-first copy; unwritten lines marked as drafts | Project brief section 5.5 bans invented claims and asks for marked placeholders |
+| All 12 hosted files must be used | 10 used; `tour-traverse.jpg` and `tour-voyage.jpg` not used | The page has 4 cards, not 6 tours. Easy to add if wanted. |
+| Booking form and tour detail page | "Try it as a customer" form opens `/chat` pre-filled; no tour detail page | Operators-first; booking happens in the chat |
+| "Book this stop" on the route | "Ask this operator", opens `/chat` for that operator | Same reason |
+| Stats such as "4.9 / 5 from 1,860 guests" | Counts computed from `data/seed_data.json` | No invented numbers (project brief 5.5) |
+| Map of the Norway coast | Same image, with a route through 4 Indian locations | Placeholder until the team has an India map (see open questions) |
+
+## Placeholders waiting for real copy
+
+Draft lines show a dotted red underline on the page. All copy lives in `lib/landing/copy.ts`; replace a `draft("…")` with the final wording and it becomes final.
+
+| Where | Draft line |
+|---|---|
+| Hero headline | "Every enquiry answered, / even mid-river." |
+| Hero intro | "An AI desk that replies to your customers in English, Hindi and Hinglish from your own prices, slots and rules, then shows you everything it did while you were away." |
+| 05 What an operator gets, heading | "Everything but / the river." |
+| 05 intro | "Open the dashboard at 8 pm and the whole day is there: what customers asked, what the AI said, and what still needs you." |
+| FAQ "What does it cost?" | "Pricing to come. The team has not set it yet." |
+| Final call to action, heading | "See your Saturday / before Monday." |
+| Final call to action, body | "Open the operator dashboard with a full day of sample enquiries, or play the customer and try to trip the AI up." |
+| Footer tagline | "An AI desk for adventure operators." |
+
+Lines not marked as drafts state facts: counts and prices from `data/seed_data.json`, customer quotes from `data/test_scenarios.json`, and AI behaviour from the project brief (sections 7.4 to 7.6).
+
+## Open questions from milestone 1b
+
+1. **Media (Q4):** the hero video, map, card photos, guide photo and aurora video are Draftly's Norway footage. Keep them for the demo, or send India photos and video?
+2. **Licence (Q5):** the Draftly page says the prompt is free and tells you to link the hosted media. Is a "Built with Draftly" credit needed? Nothing is shown now.
+3. **Brand (Q4):** the logo is a simple ring-and-dot mark with the word "OkGhumo". Is there a real logo?
+4. **Map coordinates:** the route uses approximate real coordinates for Bir, Rishikesh, Jaipur and Varkala (`lib/landing/copy.ts`). Confirm or correct.
+5. **Lighthouse:** not measured yet. The hero video is about 1 MB; it loads only on the first screen and never plays with reduced motion.
