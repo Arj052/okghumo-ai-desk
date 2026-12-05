@@ -23,7 +23,11 @@ export function clientKey(request: Request): string {
 }
 
 /** Returns a 429 response when over the limit, else null. Fails open if the database is unreachable. */
+/** Switched off for now at the team's request (2026-12-06). Set to true to turn limits back on. */
+const RATE_LIMITS_ON = false;
+
 export async function rateLimit(request: Request, route: keyof typeof limits): Promise<NextResponse | null> {
+  if (!RATE_LIMITS_ON) return null;
   const { limit, windowSeconds } = limits[route];
   try {
     const { data, error } = await createAdminClient().rpc("hit_rate_limit", { p_key: `${route}:${clientKey(request)}`, p_limit: limit, p_window_seconds: windowSeconds });

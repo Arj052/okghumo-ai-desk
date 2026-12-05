@@ -41,9 +41,7 @@ function hashCode(channel: Channel, id: string, code: string) {
 /** Creates a code. Returns it only so the demo can show it; never logged. */
 export async function issueCode(channel: Channel, id: string): Promise<{ ok: true; code: string } | { ok: false; error: "too_many" }> {
   const db = createAdminClient();
-  const since = new Date(Date.now() - 10 * 60_000).toISOString();
-  const { count } = await db.from("otp_codes").select("id", { count: "exact", head: true }).eq("channel", channel).eq("identifier", id).gte("created_at", since);
-  if ((count ?? 0) >= 3) return { ok: false, error: "too_many" };
+  // Per-number cap (3 codes per 10 min) switched off for now with the other rate limits.
   const code = String(randomInt(0, 10_000)).padStart(4, "0");
   const { error } = await db.from("otp_codes").insert({
     channel,
