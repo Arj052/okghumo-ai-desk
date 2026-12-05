@@ -1,0 +1,19 @@
+# secrets
+.env
+.env.local
+.env.*.local
+
+# deps and builds
+node_modules/
+.next/
+out/
+build/
+dist/
+coverage/
+*.tsbuildinfo
+next-env.d.ts
+
+# misc
+.DS_Store
+.vercel
+*.log
