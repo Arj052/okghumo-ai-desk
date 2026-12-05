@@ -1,46 +1,57 @@
 import type { Metadata } from "next";
+import { connection } from "next/server";
 import { Suspense } from "react";
 import { AppHeader } from "@/components/app/AppHeader";
-import { ComingSoon } from "@/components/ComingSoon";
-import { operatorById } from "@/lib/landing/data";
+import { Chat } from "@/components/chat/Chat";
+import type { Lang } from "@/lib/ai/schema";
+import { currentCustomerId } from "@/lib/chat/customer";
+import { activityById, seedData } from "@/lib/data/seed";
+import { welcomeBack } from "@/lib/i18n";
+import { createAdminClient } from "@/lib/supabase/admin";
 
 export const metadata: Metadata = { title: "Customer chat — OkGhumo AI Desk" };
 
+const operators = seedData.operators.map((o) => ({ id: o.id, name: o.name, location: o.location }));
 const one = (v: string | string[] | undefined) => (Array.isArray(v) ? v[0] : v);
 
-/** Shows what the landing page's demo form sent, until the real chat is built. */
-async function RequestSummary({ searchParams }: { searchParams: PageProps<"/chat">["searchParams"] }) {
+async function ChatLoader({ searchParams }: { searchParams: PageProps<"/chat">["searchParams"] }) {
+  await connection();
   const params = await searchParams;
-  const operator = operatorById(one(params.operator) ?? "");
-  if (!operator) return null;
-  const date = one(params.date);
-  const guests = Number(one(params.guests));
+  const op = one(params.operator);
+  const initialOperator = operators.some((o) => o.id === op) ? op! : null;
 
-  return (
-    <dl className="mt-8 grid grid-cols-[auto_1fr] gap-x-6 gap-y-2 border-t border-fg/15 pt-6 text-sm">
-      <dt className="label text-slate">Operator</dt>
-      <dd>{operator.name}</dd>
-      <dt className="label text-slate">When</dt>
-      <dd>{date && /^\d{4}-\d{2}-\d{2}$/.test(date) ? date : "Any day"}</dd>
-      {Number.isInteger(guests) && guests > 0 && guests <= 30 && (
-        <>
-          <dt className="label text-slate">Guests</dt>
-          <dd>{guests}</dd>
-        </>
-      )}
-    </dl>
-  );
+  let greeting: string | null = null;
+  if (initialOperator) {
+    try {
+      const customerId = await currentCustomerId(false);
+      if (customerId) {
+        const { data } = await createAdminClient().from("customer_memory").select("data").eq("customer_id", customerId).eq("operator_id", initialOperator).maybeSingle();
+        const m = (data?.data ?? null) as Record<string, unknown> | null;
+        if (m) {
+          const lang: Lang = m.language === "hi" || m.language === "hinglish" ? m.language : "en";
+          greeting = welcomeBack(lang, {
+            activity: typeof m.activity_id === "string" ? (activityById(m.activity_id)?.name ?? null) : null,
+            date: typeof m.date === "string" ? m.date : null,
+            people: typeof m.group_size === "number" ? m.group_size : null,
+          });
+        }
+      }
+    } catch {
+      greeting = null; // Supabase not configured: start fresh
+    }
+  }
+  return <Chat operators={operators} initialOperator={initialOperator} welcomeBack={greeting} />;
 }
 
 export default function ChatPage({ searchParams }: PageProps<"/chat">) {
   return (
     <>
-    <AppHeader />
-    <ComingSoon label="Customer chat" title="Talk to the AI" milestone="milestone 5">
-      <Suspense fallback={null}>
-        <RequestSummary searchParams={searchParams} />
-      </Suspense>
-    </ComingSoon>
+      <AppHeader />
+      <main className="mx-auto max-w-3xl px-4 py-8 text-fg">
+        <Suspense fallback={<p className="text-xl">Loading…</p>}>
+          <ChatLoader searchParams={searchParams} />
+        </Suspense>
+      </main>
     </>
   );
 }

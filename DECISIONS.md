@@ -83,6 +83,18 @@ Choices made while building, for the team to confirm or change:
 | Not yet tried against the live APIs | No AI keys are set yet, so the adapters are built from the docs and the SDK types but not called for real. Gemini gets the Zod JSON schema minus `$schema`; if it rejects a keyword, the fix is in `forGemini`. | `lib/ai/adapters.ts` |
 | Tests | Every scenario through the pipeline with a mocked LLM (`npm run test:scenarios`), plus safety gate, off-topic cap, validator, adversarial, provider fallback and saving tests. 142 pass in all. | `tests/scenarios.test.ts`, `tests/pipeline.test.ts` |
 
+## Milestone 5 notes (2026-12-05)
+
+| Topic | What was built | Where |
+|---|---|---|
+| Chat API | `POST /api/chat` (Zod: operator, text up to 1000 characters, channel, conversation). Guests get a signed cookie customer; signed-in customers their own row. A conversation is reused only if it belongs to that customer and operator. | `app/api/chat/route.ts`, `lib/chat/customer.ts` |
+| Voice | Tap to record (`MediaRecorder`), auto-stop at 30 s, transcript shown to confirm or re-record ("That's wrong"). `POST /api/voice/stt` passes audio to Sarvam and keeps only the text (Q11). "Type instead" opens on its own if the mic is blocked, voice is unsupported, or speech-to-text fails twice. | `components/chat/Chat.tsx`, `app/api/voice/stt/route.ts` |
+| Play reply | On tap only (Q10): `POST /api/voice/tts`, Sarvam `bulbul:v3`, `en-IN` for English, `hi-IN` for Hindi and Hinglish. | `app/api/voice/tts/route.ts` |
+| Without keys | Chat still works: safety keywords get the safety template; everything else gets the safe fallback and a ticket for the operator. Voice buttons say voice is not available and switch to typing. | — |
+| Returning customer | The chat greets with remembered booking facts (activity, date, group size) and asks if that is still the plan. Draft wording. | `lib/i18n.ts` `welcomeBack` |
+| My requests | Plain statuses from the brief: "Done by AI", "Waiting for operator", "Operator will call you". | `app/customer/tickets/page.tsx` |
+| Ticket priority fix | Found while testing: a later, less urgent turn in the same conversation overwrote a safety ticket's type and summary. Now a safety ticket stays a safety ticket, and a weaker turn never rewrites a more urgent one. | `lib/tools/tickets.ts` |
+
 ## Milestone 6 notes (2026-12-05, built before milestone 5 at the team's request)
 
 | Topic | What was built | Where |
@@ -113,6 +125,8 @@ The project brief (CLAUDE_CODE_PROMPT_v3.md) wins over the Draftly brief where t
 ## Placeholders waiting for real copy
 
 **Operator dashboard labels (`lib/dashboard/labels.ts`):** every English and Hindi label is a draft.
+
+**Customer chat screen text (`components/chat/Chat.tsx`):** button and help text are drafts, except the chips, the demo note, the request statuses and "I couldn't hear that. Please try again or type.", which come from the brief.
 
 **Customer message templates (`lib/i18n.ts`):** small talk, out of scope, final redirect, clarify, fallback, "operator will confirm" and "bookings only" note, in English, Hindi and Hinglish, are drafts in the "friendly and short" tone (Q14). Only the safety message's Hinglish and English come from the data; its Hindi is a draft translation.
 
