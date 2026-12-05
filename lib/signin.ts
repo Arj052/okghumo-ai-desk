@@ -17,12 +17,12 @@ import { createClient } from "@/lib/supabase/server";
 export type Channel = "email" | "phone";
 
 export const EmailId = z.string().trim().toLowerCase().email().max(254);
-/** Indian 10-digit mobile, or a full international number. Returns +<digits>. */
+/** Any 10 digits (demo: test numbers like 1234567890 allowed) as +91, or a full international number. Returns +<digits>. */
 export const PhoneId = z
   .string()
   .trim()
   .transform((v) => v.replace(/[\s()-]/g, ""))
-  .transform((v) => (/^[6-9]\d{9}$/.test(v) ? `+91${v}` : v.startsWith("00") ? `+${v.slice(2)}` : v))
+  .transform((v) => (/^\d{10}$/.test(v) ? `+91${v}` : v.startsWith("00") ? `+${v.slice(2)}` : v))
   .pipe(z.string().regex(/^\+[1-9]\d{7,14}$/, "Invalid phone number"));
 
 export function normalise(channel: Channel, raw: string): string | null {
