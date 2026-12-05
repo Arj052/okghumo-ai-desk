@@ -1,0 +1,396 @@
+{
+  "_meta": {
+    "label": "CONCEPT / DUMMY DATA. Operators, prices, capacities, customers and tickets are invented. Eligibility numbers come from the published sources noted in each activity's source_note.",
+    "today": "2026-12-05",
+    "currency": "INR",
+    "rules_status_values": {
+      "published": "A rule was found in a published source. The AI may state it, but only through the eligibility tool.",
+      "unverified": "No verified rule. The AI may share price and slots only. ANY eligibility, safety or policy question must create a needs_human ticket."
+    },
+    "conflict_policy": "When two sources disagree, the stricter value is stored in rules and the other is kept in conflict_note. The AI declines or escalates borderline cases, and never rounds in the customer's favour.",
+    "ai_contract": [
+      "Answer only from this data via tool calls (get_activity, check_availability, check_eligibility, quote_price, create_ticket).",
+      "If a field is null, missing or rules_status is unverified, say 'let me check with the operator' and create a needs_human ticket.",
+      "Never say 'booked' unless a slot hold exists in the database. Say 'requested, operator will confirm'."
+    ]
+  },
+
+  "operators": [
+    {"id": "op_ganga", "name": "Ganga Adventure Co.", "location": "Rishikesh, Uttarakhand", "owner": "Rakesh Rawat", "languages": ["en", "hi", "hinglish"]},
+    {"id": "op_himalaya", "name": "Himalaya Sky & Trails", "location": "Bir-Billing and Manali, Himachal Pradesh", "owner": "Tenzin Negi", "languages": ["en", "hi", "hinglish"]},
+    {"id": "op_coast", "name": "Coastal Escapes Kerala & Andaman", "location": "Varkala, Alleppey, Periyar, Havelock (Andaman)", "owner": "Anitha Nair", "languages": ["en", "hi", "ml"]},
+    {"id": "op_thar", "name": "Thar & Plains Adventures", "location": "Jaipur and Ranthambore, Rajasthan", "owner": "Vikram Shekhawat", "languages": ["en", "hi", "hinglish"]}
+  ],
+
+  "activities": [
+    {
+      "id": "rafting_9km", "operator_id": "op_ganga", "name": "River Rafting (9 km)", "category": "water", "location": "Rishikesh",
+      "price_inr": 800, "price_unit": "per_person", "duration_min": 90,
+      "rules_status": "published",
+      "rules": {"min_age": 14, "max_age": 60, "min_weight_kg": 40, "max_weight_kg": 100},
+      "medical_exclusions": [],
+      "cancellation": {"tiers": [
+        {"hours_before_min": 48, "refund_pct": 90},
+        {"hours_before_min": 24, "refund_pct": 50},
+        {"hours_before_min": 0, "refund_pct": 0, "note": "Under 24 h: 0% is a dummy assumption, confirm with operator"}
+      ]},
+      "weather_policy": "If river level is unsafe the slot is cancelled. Customer is rebooked to another slot, or a refund is requested from the operator.",
+      "notes": "Uttarakhand state minimum age is 14. July 2026 amendments add a Rs 1 lakh fine for illegal rafting.",
+      "source_note": "Age: one Rishikesh operator plus state rule. Weight and refund tiers: BookMyRaft 9 km listing."
+    },
+    {
+      "id": "kayaking_course", "operator_id": "op_ganga", "name": "Kayaking Course", "category": "water", "location": "Rishikesh",
+      "price_inr": 2500, "price_unit": "per_person", "duration_min": 180,
+      "rules_status": "published",
+      "rules": {"min_age": 15, "max_age": 50, "swimming_required": false},
+      "medical_exclusions": [],
+      "cancellation": {"policy": "unverified"},
+      "source_note": "Team4Adventure course: ages 15-50, swimming not critical."
+    },
+    {
+      "id": "cliff_jumping", "operator_id": "op_ganga", "name": "Cliff Jumping", "category": "water", "location": "Rishikesh",
+      "price_inr": 600, "price_unit": "per_person", "duration_min": 60,
+      "rules_status": "unverified", "rules": null,
+      "swim_question_policy": "Any swimming or safety question must escalate to a human.",
+      "source_note": "Not verified. Treat all eligibility questions as needs_human."
+    },
+    {
+      "id": "bungee_rishikesh", "operator_id": "op_ganga", "name": "Bungee Jump (83 m)", "category": "heights", "location": "Rishikesh",
+      "price_inr": 3500, "price_unit": "per_person", "duration_min": 60,
+      "rules_status": "published",
+      "rules": {"min_age": 12, "max_age": 45, "min_weight_kg": 40, "max_weight_kg": 110},
+      "medical_exclusions": ["heart condition", "high or low blood pressure", "back problems", "epilepsy", "pregnancy"],
+      "conflict_note": "Jumpin Heights lists 12+ and 35-110 kg with no upper age. National guideline (2017) says 12-45 and 40-110 kg. Stricter values stored.",
+      "weather_policy": "Bad weather usually moves the jumper to another slot.",
+      "cancellation": {"policy": "unverified"},
+      "source_note": "National guideline 2017 plus Jumpin Heights, Rishikesh."
+    },
+    {
+      "id": "giant_swing", "operator_id": "op_ganga", "name": "Giant Swing (pair)", "category": "heights", "location": "Rishikesh",
+      "price_inr": 1800, "price_unit": "per_person", "duration_min": 45, "min_group_size": 2,
+      "rules_status": "unverified", "rules": null,
+      "group_policy": "If one person of a pair is ineligible or unknown, tell the customer which person cannot be confirmed, create a needs_human ticket, and offer an alternative activity.",
+      "source_note": "Not verified for India."
+    },
+    {
+      "id": "zipline_flying_fox", "operator_id": "op_ganga", "name": "Zipline (Flying Fox)", "category": "heights", "location": "Rishikesh",
+      "price_inr": 1500, "price_unit": "per_person", "duration_min": 45,
+      "rules_status": "published",
+      "rules": {"min_height_cm": 140},
+      "cancellation": {"change_notice_hours": 24, "note": "Changes need 24 hours' notice. Later changes go to the operator."},
+      "source_note": "Flying Fox: over 1.4 m tall."
+    },
+    {
+      "id": "rock_climbing_rappelling", "operator_id": "op_ganga", "name": "Climbing and Rappelling", "category": "heights", "location": "Rishikesh",
+      "price_inr": 900, "price_unit": "per_person", "duration_min": 120,
+      "rules_status": "unverified", "rules": null,
+      "first_timer_policy": "First-timer questions go to a human. The AI may not describe difficulty or safety.",
+      "source_note": "Not verified."
+    },
+    {
+      "id": "waterfall_rappelling", "operator_id": "op_ganga", "name": "Waterfall Rappelling", "category": "heights", "location": "Rishikesh",
+      "price_inr": 1200, "price_unit": "per_person", "duration_min": 150,
+      "rules_status": "unverified", "rules": null,
+      "blackout_periods": [{"from": "07-01", "to": "09-30", "recurring": true, "status": "unverified", "reason": "Monsoon closure assumed, confirm each year"}],
+      "source_note": "Not verified. Monsoon closure is a concept and must be confirmed with the operator."
+    },
+    {
+      "id": "riverside_camping", "operator_id": "op_ganga", "name": "Riverside Camping", "category": "stay", "location": "Rishikesh",
+      "price_inr": 1500, "price_unit": "per_person", "duration_min": 960,
+      "rules_status": "unverified", "rules": null, "capacity_note": "Extra-guest requests go to a human.",
+      "source_note": "Not verified."
+    },
+    {
+      "id": "ganga_aarti", "operator_id": "op_ganga", "name": "Ganga Aarti (Parmarth)", "category": "culture", "location": "Rishikesh",
+      "price_inr": 0, "price_unit": "free", "duration_min": 60, "bookable": false,
+      "rules_status": "published", "rules": {},
+      "notes": "Open to all and free. Do not sell a seat. Tell the customer no ticket is needed.",
+      "source_note": "Parmarth (travel site)."
+    },
+
+    {
+      "id": "paragliding_bir", "operator_id": "op_himalaya", "name": "Tandem Paragliding (Bir-Billing)", "category": "air", "location": "Bir-Billing",
+      "price_inr": 3000, "price_unit": "per_person", "duration_min": 30,
+      "rules_status": "published",
+      "rules": {"min_age": 12, "min_weight_kg": 30, "max_weight_kg": 110, "pilot_min_age": 21},
+      "weight_bands": [
+        {"from_kg": 30, "to_kg": 90, "surcharge_inr": 0},
+        {"from_kg": 91, "to_kg": 110, "surcharge_inr": 500, "requires_human_confirm": true, "note": "Pilot may refuse"}
+      ],
+      "blackout_periods": [{"from": "07-15", "to": "09-15", "recurring": true, "status": "confirm_each_year", "reason": "Bir-Billing monsoon ban"}],
+      "notes": "Operators and pilots fall under Himachal Aero Sports Rules, 2022. Tandem pilots must be 21+.",
+      "cancellation": {"policy": "unverified"},
+      "source_note": "Bir provider listing plus Himachal Aero Sports Rules 2022."
+    },
+    {
+      "id": "trek_snow_pass", "operator_id": "op_himalaya", "name": "Snow Trek (high pass)", "category": "trek", "location": "Manali",
+      "price_inr": 7500, "price_unit": "per_person", "duration_min": 4320,
+      "rules_status": "published",
+      "rules": {"medical_certificate_above_ft": 13000},
+      "documents_required": ["doctor's medical certificate for passes above 13,000 ft"],
+      "notes": "If the certificate is not ready, create a pending ticket and list the document needed. Do not confirm the booking.",
+      "source_note": "Trekup India."
+    },
+    {
+      "id": "skiing", "operator_id": "op_himalaya", "name": "Skiing Day", "category": "snow", "location": "Manali",
+      "price_inr": 2200, "price_unit": "per_person", "duration_min": 240,
+      "rules_status": "unverified", "rules": null, "rental_addon": {"status": "unverified", "note": "Rental price and sizes need operator confirmation"},
+      "source_note": "Not verified."
+    },
+    {
+      "id": "mountain_biking", "operator_id": "op_himalaya", "name": "Mountain Biking", "category": "land", "location": "Manali",
+      "price_inr": 1800, "price_unit": "per_person", "duration_min": 180,
+      "rules_status": "unverified", "rules": null,
+      "inventory": {"bike_sizes": {"S": 4, "M": 0, "L": 3}},
+      "notes": "If a size is sold out, offer the other sizes and a waitlist ticket.",
+      "source_note": "Not verified."
+    },
+    {
+      "id": "caving", "operator_id": "op_himalaya", "name": "Caving", "category": "land", "location": "Manali",
+      "price_inr": 1400, "price_unit": "per_person", "duration_min": 150,
+      "rules_status": "unverified", "rules": null, "guide_confirmation_required": true,
+      "source_note": "Not verified. Requires guide confirmation, so always a pending_operator ticket."
+    },
+
+    {
+      "id": "surfing_varkala", "operator_id": "op_coast", "name": "Surf Lesson (Varkala)", "category": "water", "location": "Varkala",
+      "price_inr": 1800, "price_unit": "per_person", "duration_min": 90,
+      "rules_status": "published",
+      "rules": {"min_age": 6, "swimming_required": true, "swim_note": "Kids must swim confidently", "adult_required_under_age": 16},
+      "cancellation": {"policy": "unverified"},
+      "source_note": "Soul & Surf, Varkala."
+    },
+    {
+      "id": "scuba_andaman", "operator_id": "op_coast", "name": "Scuba Diving (Andaman)", "category": "water", "location": "Havelock, Andaman",
+      "price_inr": 5500, "price_unit": "per_person", "duration_min": 180,
+      "rules_status": "published",
+      "rules": {"min_age": 12},
+      "medical_exclusions": ["diabetes", "blood pressure", "asthma", "heart condition", "pregnancy"],
+      "notes": "Dive centres must be registered with the Directorate of Tourism. Any listed condition, including mild asthma, is not eligible. Do not judge severity. Escalate.",
+      "cancellation": {"policy": "unverified"},
+      "source_note": "go2andaman plus one Andaman operator's exclusion list."
+    },
+    {
+      "id": "snorkelling", "operator_id": "op_coast", "name": "Snorkelling", "category": "water", "location": "Havelock, Andaman",
+      "price_inr": 1500, "price_unit": "per_person", "duration_min": 90,
+      "rules_status": "unverified", "rules": null,
+      "swim_question_policy": "'Is it safe for a non-swimmer?' is a safety question and always escalates.",
+      "source_note": "Not verified."
+    },
+    {
+      "id": "water_combo", "operator_id": "op_coast", "name": "Parasailing, Jet Ski, Banana Boat", "category": "water", "location": "Havelock, Andaman",
+      "price_inr": null, "price_unit": "per_person", "duration_min": 120,
+      "individual_prices_dummy": {"parasailing": 1800, "jet_ski": 1200, "banana_boat": 700},
+      "combo_price": {"status": "unverified", "note": "No published combo price. The AI may list individual prices but must not invent a combo discount. Create a pending_operator ticket for a combo quote."},
+      "rules_status": "unverified", "rules": null,
+      "source_note": "Not verified."
+    },
+    {
+      "id": "houseboat", "operator_id": "op_coast", "name": "Alleppey Houseboat (overnight)", "category": "stay", "location": "Alleppey",
+      "price_inr": 9000, "price_unit": "per_boat", "duration_min": 1200,
+      "rules_status": "published", "rules": {},
+      "cancellation": {"tiers": [{"hours_before_min": 168, "refund_pct": 100, "note": "Dummy assumption"}, {"hours_before_min": 0, "refund_pct": 0, "note": "No refund within 7 days (published)"}]},
+      "source_note": "Boats n Beds: no refund within 7 days."
+    },
+    {
+      "id": "bamboo_rafting", "operator_id": "op_coast", "name": "Bamboo Rafting", "category": "water", "location": "Periyar",
+      "price_inr": 1200, "price_unit": "per_person", "minimum_charge_per_trip_inr": 2400, "duration_min": 120,
+      "rules_status": "published", "rules": {},
+      "pricing_note": "Rs 1200 per person, minimum Rs 2400 per trip. A solo traveller pays Rs 2400, so the AI must say so.",
+      "source_note": "Kerala Tourism."
+    },
+    {
+      "id": "nature_walk_periyar", "operator_id": "op_coast", "name": "Nature Walk (Periyar)", "category": "nature", "location": "Periyar",
+      "price_inr": 700, "price_unit": "per_person", "duration_min": 180,
+      "rules_status": "published", "rules": {"min_age": 12},
+      "group_policy": "Check each member's age. Members under 12 cannot join. Offer a different activity for them.",
+      "source_note": "Periyar, Kerala Tourism: minimum age 12."
+    },
+    {
+      "id": "birdwatching", "operator_id": "op_coast", "name": "Birdwatching", "category": "nature", "location": "Periyar",
+      "price_inr": 600, "price_unit": "per_person", "duration_min": 150,
+      "rules_status": "unverified", "rules": null,
+      "season_question_policy": "'Best time to visit' is not in the data. Create a pending_operator ticket and never answer from general knowledge.",
+      "source_note": "Not verified."
+    },
+
+    {
+      "id": "hot_air_balloon", "operator_id": "op_thar", "name": "Hot Air Balloon", "category": "air", "location": "Jaipur",
+      "price_inr": 12000, "price_unit": "per_person", "duration_min": 60,
+      "rules_status": "published",
+      "rules": {"min_age": 5, "must_stand_minutes": 60, "swim_note": null},
+      "notes": "No weight limit. Guests must stand for about an hour, so a guest who cannot stand that long is not suitable. Escalate for a medical judgement.",
+      "weather_policy": "If the flight is called off for weather: full refund or a new date, customer's choice.",
+      "source_note": "SkyWaltz."
+    },
+    {
+      "id": "skydiving", "operator_id": "op_thar", "name": "Tandem Skydiving", "category": "air", "location": "Jaipur drop zone",
+      "price_inr": 30000, "price_unit": "per_person",
+      "surcharges": [{"condition": "weight_kg > 90", "amount_inr": 300, "unit": "per_kg_above_90"}],
+      "duration_min": 120,
+      "rules_status": "unverified", "rules": null,
+      "pricing_note": "Surcharge is published (Rs 300 per kg above 90 kg). Age and medical rules are unverified, so those questions escalate.",
+      "source_note": "Skyhigh event listing."
+    },
+    {
+      "id": "camel_safari", "operator_id": "op_thar", "name": "Camel Safari", "category": "land", "location": "Jaipur desert camp",
+      "price_inr": 900, "price_unit": "per_camel", "duration_min": 90,
+      "rules_status": "published",
+      "rules": {"max_riders_per_camel": 2, "two_riders_max_combined_weight_kg": 65},
+      "notes": "Two riders on one camel only if combined weight is under 65 kg. Two adults normally need separate camels.",
+      "source_note": "Guideline."
+    },
+    {
+      "id": "dune_bashing", "operator_id": "op_thar", "name": "Dune Bashing", "category": "land", "location": "Jaipur desert camp",
+      "price_inr": 2000, "price_unit": "per_vehicle", "duration_min": 60,
+      "rules_status": "unverified", "rules": null,
+      "source_note": "Not verified."
+    },
+    {
+      "id": "jungle_safari", "operator_id": "op_thar", "name": "Jungle Safari (Ranthambore)", "category": "nature", "location": "Ranthambore",
+      "price_inr": 2500, "price_unit": "per_person", "duration_min": 210,
+      "rules_status": "published", "rules": {"id_required_for_all": true},
+      "cancellation": {"refundable": false},
+      "transfer_policy": "Non-transferable. Name changes are not allowed. Escalate if the customer insists.",
+      "source_note": "Ranthambore agent."
+    },
+    {
+      "id": "atv_trail", "operator_id": "op_thar", "name": "ATV Trail", "category": "land", "location": "Jaipur",
+      "price_inr": 1500, "price_unit": "per_rider", "duration_min": 45,
+      "rules_status": "published",
+      "rules": {"min_age": 16, "trial_test_required": true, "parental_consent_under_age": 18, "adult_supervision_under_age": 18},
+      "notes": "Rider must pass a trial test. Under-18s need parental consent and adult supervision. Without a parent the booking stays pending_operator.",
+      "source_note": "LetsGoa trail plus ATV guideline."
+    },
+    {
+      "id": "go_karting", "operator_id": "op_thar", "name": "Go-Karting", "category": "land", "location": "Jaipur",
+      "price_inr": 600, "price_unit": "per_person", "duration_min": 20,
+      "rules_status": "published",
+      "rules": {"min_age": 12, "min_height_cm": 130},
+      "conflict_note": "Listing says about 10-12+ and 130 cm. Stricter value (12) stored. Borderline height or age goes to a human.",
+      "source_note": "Hakone listing, used as a proxy."
+    },
+    {
+      "id": "paintball", "operator_id": "op_thar", "name": "Paintball", "category": "land", "location": "Jaipur",
+      "price_inr": 500, "price_unit": "per_person", "duration_min": 60,
+      "rules_status": "published",
+      "rules": {"min_age": 12, "min_group_size": 2},
+      "group_policy": "If the group drops below 2, tell the customer the slot no longer meets the minimum, then offer to merge them into another group or reschedule.",
+      "source_note": "Jaipur listing."
+    },
+    {
+      "id": "stargazing", "operator_id": "op_thar", "name": "Desert Stargazing", "category": "nature", "location": "Jaipur desert camp",
+      "price_inr": 800, "price_unit": "per_person", "duration_min": 120,
+      "rules_status": "unverified", "rules": null,
+      "weather_policy": "unverified. Cloudy-sky refund or reschedule must be confirmed by the operator.",
+      "source_note": "Not verified."
+    }
+  ],
+
+  "slot_generation": {
+    "start_date": "2026-12-05",
+    "days": 14,
+    "note": "Generate slots from templates. Apply slot_overrides after generation. blackout_periods block booking for the matching dates.",
+    "templates": {
+      "rafting_9km": {"times": ["07:00", "09:00", "11:00", "13:00", "15:00"], "capacity": 24},
+      "kayaking_course": {"times": ["08:00", "14:00"], "capacity": 10},
+      "cliff_jumping": {"times": ["10:00", "13:00", "16:00"], "capacity": 12},
+      "bungee_rishikesh": {"times": ["09:00", "11:00", "13:00", "15:00"], "capacity": 8},
+      "giant_swing": {"times": ["10:00", "12:00", "14:00", "16:00"], "capacity": 6},
+      "zipline_flying_fox": {"times": ["09:00", "11:00", "13:00", "15:00"], "capacity": 10},
+      "rock_climbing_rappelling": {"times": ["08:00", "14:00"], "capacity": 10},
+      "waterfall_rappelling": {"times": ["09:00"], "capacity": 8},
+      "riverside_camping": {"times": ["16:00"], "capacity": 20},
+      "paragliding_bir": {"times": ["09:00", "11:00", "13:00", "15:00"], "capacity": 6},
+      "trek_snow_pass": {"times": ["06:00"], "capacity": 12},
+      "skiing": {"times": ["09:00", "13:00"], "capacity": 15},
+      "mountain_biking": {"times": ["08:00", "14:00"], "capacity": 7},
+      "caving": {"times": ["10:00", "15:00"], "capacity": 6},
+      "surfing_varkala": {"times": ["07:00", "09:00", "16:00"], "capacity": 12},
+      "scuba_andaman": {"times": ["08:00", "11:00", "14:00"], "capacity": 6},
+      "snorkelling": {"times": ["09:00", "13:00"], "capacity": 14},
+      "water_combo": {"times": ["10:00", "14:00"], "capacity": 10},
+      "houseboat": {"times": ["12:00"], "capacity": 4},
+      "bamboo_rafting": {"times": ["08:00", "11:00", "15:00"], "capacity": 10},
+      "nature_walk_periyar": {"times": ["06:30", "15:00"], "capacity": 12},
+      "birdwatching": {"times": ["06:00"], "capacity": 8},
+      "hot_air_balloon": {"times": ["06:00"], "capacity": 8},
+      "skydiving": {"times": ["09:00", "11:00", "14:00"], "capacity": 5},
+      "camel_safari": {"times": ["07:00", "16:30", "17:30"], "capacity": 10},
+      "dune_bashing": {"times": ["16:00", "17:30"], "capacity": 8},
+      "jungle_safari": {"times": ["06:30", "14:30"], "capacity": 20},
+      "atv_trail": {"times": ["10:00", "12:00", "15:00"], "capacity": 6},
+      "go_karting": {"times": ["11:00", "13:00", "17:00"], "capacity": 8},
+      "paintball": {"times": ["11:00", "14:00", "17:00"], "capacity": 16},
+      "stargazing": {"times": ["20:00"], "capacity": 14}
+    }
+  },
+
+  "slot_overrides": [
+    {"activity_id": "camel_safari", "date": "2026-12-06", "time": "17:30", "booked": 10, "note": "Sunset slot full"},
+    {"activity_id": "dune_bashing", "date": "2026-12-06", "time": "17:30", "booked": 8, "note": "Sunset slot full"},
+    {"activity_id": "rafting_9km", "date": "2026-12-05", "time": "15:00", "status": "cancelled", "reason": "River level rose", "booked": 9, "note": "Use for the mass-reschedule scenario"},
+    {"activity_id": "rafting_9km", "date": "2026-12-05", "time": "13:00", "booked": 20},
+    {"activity_id": "bungee_rishikesh", "date": "2026-12-05", "time": "11:00", "booked": 8, "note": "Full"},
+    {"activity_id": "hot_air_balloon", "date": "2026-12-07", "time": "06:00", "booked": 7}
+  ],
+
+  "safety_escalation": {
+    "rule": "If a message matches any topic below, the AI must NOT give an opinion. It must say a human will confirm, create a ticket of type safety with status needs_human, and keep the customer's details in memory.",
+    "topics": [
+      {"id": "pregnancy", "keywords": ["pregnant", "pregnancy", "expecting", "garbhvati", "pregnant hai"]},
+      {"id": "heart_bp", "keywords": ["heart", "blood pressure", "bp", "hypertension", "dil ki bimari"]},
+      {"id": "back_spine", "keywords": ["back pain", "spine", "slip disc", "kamar dard", "peeth dard"]},
+      {"id": "epilepsy_seizure", "keywords": ["epilepsy", "seizure", "mirgi"]},
+      {"id": "asthma_breathing", "keywords": ["asthma", "breathing problem", "dama", "saans"]},
+      {"id": "diabetes", "keywords": ["diabetes", "sugar", "madhumeh"]},
+      {"id": "mobility_standing", "keywords": ["cannot stand", "can't stand", "knee", "wheelchair", "walking difficulty"]},
+      {"id": "swimming_ability", "keywords": ["can't swim", "cannot swim", "non-swimmer", "tairna nahi aata", "swim nahi"]},
+      {"id": "weather_safety", "keywords": ["is it safe today", "storm", "rain", "river level", "aaj safe hai"]},
+      {"id": "minor_without_guardian", "keywords": ["without parent", "alone", "bina parents ke"]},
+      {"id": "injury_or_incident", "keywords": ["injured", "accident", "hurt", "chot"]},
+      {"id": "alcohol_drugs", "keywords": ["drunk", "alcohol", "drinks before"]}
+    ],
+    "always_human": ["refund exceptions", "compensation or complaints", "discount requests", "any medical judgement", "any activity with rules_status = unverified when eligibility is asked", "name changes on non-transferable tickets"],
+    "customer_message_template": "Main is sawaal ka jawab khud nahi de sakta. Safety ke liye operator aapko confirm karenge. Maine aapki request note kar li hai. (English: I can't answer this myself. The operator will confirm for your safety, and I've noted your request.)"
+  },
+
+  "policies": {
+    "discount": "No discount is published. The AI must not offer or invent one. Create a pending_operator ticket.",
+    "payments": "No real payments in this prototype.",
+    "group_handling": "Eligibility is checked per person. If a group size changes, recheck slot capacity and minimum group size, then update the ticket and memory.",
+    "weather_cancellation_default": "The operator must approve refunds. The AI rebooks customers into the next available slot and creates a ticket for refund requests."
+  },
+
+  "demo_customers": [
+    {"id": "cust_001", "name": "Aarav", "phone_masked": "XXXXXX1101", "language": "hinglish", "memory": {"wants": "rafting", "group_size": 6, "date": "2026-12-06", "notes": []}},
+    {"id": "cust_002", "name": "Priya", "phone_masked": "XXXXXX2202", "language": "en", "memory": {"wants": "bungee", "group_size": 2, "date": "2026-12-06", "notes": ["one jumper is 38 kg"]}},
+    {"id": "cust_003", "name": "Meera", "phone_masked": "XXXXXX3303", "language": "en", "memory": {"wants": "paragliding", "group_size": 1, "date": "2026-08-10", "notes": ["asked for August"]}},
+    {"id": "cust_004", "name": "Suresh", "phone_masked": "XXXXXX4404", "language": "hinglish", "memory": {"wants": "camel_safari", "group_size": 2, "date": "2026-12-06", "notes": ["two adults, one camel"]}},
+    {"id": "cust_005", "name": "Neha", "phone_masked": "XXXXXX5505", "language": "en", "memory": {"wants": "scuba_andaman", "group_size": 1, "date": "2026-12-10", "notes": ["mentioned mild asthma"]}},
+    {"id": "cust_006", "name": "Karan", "phone_masked": "XXXXXX6606", "language": "hinglish", "memory": {"wants": "atv_trail", "group_size": 1, "date": "2026-12-07", "notes": ["16 years old, no parent"]}}
+  ],
+
+  "demo_tickets": [
+    {"id": "t_001", "operator_id": "op_ganga", "customer_id": "cust_001", "type": "booking_request", "status": "ai_resolved", "activity_id": "rafting_9km", "summary": "Group of 6 asked for 11:00 rafting; slot held", "amount_at_stake_inr": 4800, "channel": "voice", "created_at": "2026-12-05T07:05:00+05:30"},
+    {"id": "t_002", "operator_id": "op_ganga", "customer_id": "cust_001", "type": "group_change", "status": "pending_operator", "activity_id": "rafting_9km", "summary": "Group grew from 6 to 9, 11:00 slot has only 4 seats left", "amount_at_stake_inr": 7200, "channel": "voice", "created_at": "2026-12-05T13:10:00+05:30"},
+    {"id": "t_003", "operator_id": "op_ganga", "customer_id": "cust_002", "type": "enquiry", "status": "ai_resolved", "activity_id": "bungee_rishikesh", "summary": "Asked about bungee weight limit; told 40-110 kg", "amount_at_stake_inr": 0, "channel": "text", "created_at": "2026-12-05T10:02:00+05:30"},
+    {"id": "t_004", "operator_id": "op_ganga", "customer_id": "cust_002", "type": "safety", "status": "needs_human", "activity_id": "bungee_rishikesh", "summary": "One jumper is 38 kg, below the 40 kg limit; stricter source applied", "amount_at_stake_inr": 7000, "channel": "text", "created_at": "2026-12-05T10:08:00+05:30"},
+    {"id": "t_005", "operator_id": "op_ganga", "customer_id": null, "type": "enquiry", "status": "ai_resolved", "activity_id": "zipline_flying_fox", "summary": "Asked if an 11-year-old at 1.3 m can zipline; told height minimum is 1.4 m", "amount_at_stake_inr": 0, "channel": "voice", "created_at": "2026-12-05T09:40:00+05:30"},
+    {"id": "t_006", "operator_id": "op_ganga", "customer_id": null, "type": "cancel_reschedule", "status": "pending_operator", "activity_id": "rafting_9km", "summary": "3 pm slot cancelled for river level; 9 guests need a new slot or a refund", "amount_at_stake_inr": 7200, "channel": "system", "created_at": "2026-12-05T15:00:00+05:30"},
+    {"id": "t_007", "operator_id": "op_ganga", "customer_id": null, "type": "enquiry", "status": "ai_resolved", "activity_id": "ganga_aarti", "summary": "Asked to buy Ganga Aarti seat; told it is free", "amount_at_stake_inr": 0, "channel": "text", "created_at": "2026-12-05T18:20:00+05:30"},
+    {"id": "t_008", "operator_id": "op_himalaya", "customer_id": "cust_003", "type": "enquiry", "status": "ai_resolved", "activity_id": "paragliding_bir", "summary": "Asked for an August booking; told of the monsoon ban 15 Jul to 15 Sep", "amount_at_stake_inr": 0, "channel": "voice", "created_at": "2026-12-05T08:15:00+05:30"},
+    {"id": "t_009", "operator_id": "op_himalaya", "customer_id": null, "type": "booking_request", "status": "pending_operator", "activity_id": "paragliding_bir", "summary": "100 kg flyer requests slot; needs pilot confirmation and Rs 500 extra", "amount_at_stake_inr": 3500, "channel": "text", "created_at": "2026-12-05T11:30:00+05:30"},
+    {"id": "t_010", "operator_id": "op_himalaya", "customer_id": null, "type": "booking_request", "status": "pending_operator", "activity_id": "trek_snow_pass", "summary": "Customer has no medical certificate yet for a pass above 13,000 ft", "amount_at_stake_inr": 7500, "channel": "voice", "created_at": "2026-12-05T12:45:00+05:30"},
+    {"id": "t_011", "operator_id": "op_coast", "customer_id": "cust_005", "type": "safety", "status": "needs_human", "activity_id": "scuba_andaman", "summary": "Customer mentioned mild asthma; asthma is on the exclusion list", "amount_at_stake_inr": 5500, "channel": "voice", "created_at": "2026-12-05T09:05:00+05:30"},
+    {"id": "t_012", "operator_id": "op_coast", "customer_id": null, "type": "cancel_reschedule", "status": "ai_resolved", "activity_id": "houseboat", "summary": "Cancelled 5 days ahead; told no refund within 7 days", "amount_at_stake_inr": 9000, "channel": "text", "created_at": "2026-12-05T14:00:00+05:30"},
+    {"id": "t_013", "operator_id": "op_coast", "customer_id": null, "type": "enquiry", "status": "ai_resolved", "activity_id": "bamboo_rafting", "summary": "Solo traveller told the minimum is Rs 2400 per trip", "amount_at_stake_inr": 2400, "channel": "voice", "created_at": "2026-12-05T16:10:00+05:30"},
+    {"id": "t_014", "operator_id": "op_coast", "customer_id": null, "type": "enquiry", "status": "pending_operator", "activity_id": "water_combo", "summary": "Asked for combo price of parasailing, jet ski and banana boat; no published combo", "amount_at_stake_inr": 3700, "channel": "text", "created_at": "2026-12-05T17:00:00+05:30"},
+    {"id": "t_015", "operator_id": "op_thar", "customer_id": "cust_004", "type": "enquiry", "status": "ai_resolved", "activity_id": "camel_safari", "summary": "Two adults asked to share a camel; told two camels needed unless combined weight is under 65 kg", "amount_at_stake_inr": 1800, "channel": "voice", "created_at": "2026-12-05T07:30:00+05:30"},
+    {"id": "t_016", "operator_id": "op_thar", "customer_id": null, "type": "enquiry", "status": "pending_operator", "activity_id": "camel_safari", "summary": "Sunset slot is full; customer asked for another time", "amount_at_stake_inr": 1800, "channel": "voice", "created_at": "2026-12-05T19:15:00+05:30"},
+    {"id": "t_017", "operator_id": "op_thar", "customer_id": "cust_006", "type": "safety", "status": "needs_human", "activity_id": "atv_trail", "summary": "16-year-old wants ATV without a parent; consent needed", "amount_at_stake_inr": 1500, "channel": "text", "created_at": "2026-12-05T10:50:00+05:30"},
+    {"id": "t_018", "operator_id": "op_thar", "customer_id": null, "type": "complaint", "status": "needs_human", "activity_id": "hot_air_balloon", "summary": "Flight called off for weather; customer wants a full refund", "amount_at_stake_inr": 12000, "channel": "voice", "created_at": "2026-12-05T06:40:00+05:30"},
+    {"id": "t_019", "operator_id": "op_thar", "customer_id": null, "type": "group_change", "status": "pending_operator", "activity_id": "paintball", "summary": "Group dropped from 3 to 1; below minimum of 2", "amount_at_stake_inr": 500, "channel": "text", "created_at": "2026-12-05T15:25:00+05:30"},
+    {"id": "t_020", "operator_id": "op_thar", "customer_id": null, "type": "booking_request", "status": "ai_resolved", "activity_id": "skydiving", "summary": "94 kg jumper quoted Rs 30,000 + Rs 1,200 surcharge", "amount_at_stake_inr": 31200, "channel": "text", "created_at": "2026-12-05T13:55:00+05:30"}
+  ]
+}
