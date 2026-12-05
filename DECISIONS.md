@@ -83,6 +83,19 @@ Choices made while building, for the team to confirm or change:
 | Not yet tried against the live APIs | No AI keys are set yet, so the adapters are built from the docs and the SDK types but not called for real. Gemini gets the Zod JSON schema minus `$schema`; if it rejects a keyword, the fix is in `forGemini`. | `lib/ai/adapters.ts` |
 | Tests | Every scenario through the pipeline with a mocked LLM (`npm run test:scenarios`), plus safety gate, off-topic cap, validator, adversarial, provider fallback and saving tests. 142 pass in all. | `tests/scenarios.test.ts`, `tests/pipeline.test.ts` |
 
+## Milestone 6 notes (2026-12-05, built before milestone 5 at the team's request)
+
+| Topic | What was built | Where |
+|---|---|---|
+| Order | The team asked for the operator page before the customer chat ("build operator page first and then customer ai chat"). | — |
+| Data | Read as the signed-in operator (RLS). Counts, the "While you were away" sentence and chart data are computed in code. "Today" is the simulated 5 Dec 2026; open tickets from other days still show. "Since" is the time of the first ticket today. | `lib/dashboard/data.ts` |
+| Actions | Call back (sets "Operator will call back"), Approve (closes; confirms requested seats if they still fit), Decline and Mark done (close; release requested seats). Each writes a `ticket_events` row with the optional note. Writes use the service role, scoped by the operator's id. | `lib/dashboard/actions.ts` |
+| Cancel a slot | Runs `reschedule_group`: one ticket listing every group and its next open slot. A slot already cancelled in the data (the 3 pm rafting slot with the Q21 demo groups) can still be picked while guests hold confirmed seats, so the demo can show the move. | `components/operator/CancelSlotForm.tsx` |
+| Live | Supabase Realtime on tickets, ticket events, slots and holds refreshes the page; "Live" indicator and last-updated time. | `components/operator/LiveRefresh.tsx` |
+| Charts | Recharts, dataviz reference palette (passes the validator; contrast warning handled with a legend with counts and a "Show as table" view). Colour follows the ticket type. | `components/operator/Charts.tsx` |
+| Labels | English and Hindi with a toggle (Q8), saved in a cookie. **Draft wording** for the team to approve. | `lib/dashboard/labels.ts` |
+| Promises | Shows AI `promised` events; the seed has none, so the list fills as customers chat. | `components/operator/Dashboard.tsx` |
+
 ## Where the build departs from the Draftly brief, and why
 
 The project brief (CLAUDE_CODE_PROMPT_v3.md) wins over the Draftly brief where they disagree.
@@ -98,6 +111,8 @@ The project brief (CLAUDE_CODE_PROMPT_v3.md) wins over the Draftly brief where t
 | Map of the Norway coast | Same image, with a route through 4 Indian locations | Placeholder until the team has an India map (see open questions) |
 
 ## Placeholders waiting for real copy
+
+**Operator dashboard labels (`lib/dashboard/labels.ts`):** every English and Hindi label is a draft.
 
 **Customer message templates (`lib/i18n.ts`):** small talk, out of scope, final redirect, clarify, fallback, "operator will confirm" and "bookings only" note, in English, Hindi and Hinglish, are drafts in the "friendly and short" tone (Q14). Only the safety message's Hinglish and English come from the data; its Hindi is a draft translation.
 
