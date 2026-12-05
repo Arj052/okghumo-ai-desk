@@ -145,9 +145,9 @@ export function OperatorAssistant({ lang, briefing }: { lang: Lang; briefing: st
   const status = phase === "recording" ? `${L.stop} (${MAX_SECONDS - seconds}s)` : phase === "transcribing" ? L.hearing : phase === "thinking" ? L.thinking : L.tap;
 
   return (
-    <section aria-labelledby="assistant-title" className="flex flex-col overflow-hidden rounded-3xl border-2 border-fg bg-white pop">
-      <h2 id="assistant-title" className="border-b-2 border-fg bg-hero px-5 py-3 text-2xl font-semibold text-white">
-        🎙️ {L.title}
+    <section aria-labelledby="assistant-title" className="flex flex-col overflow-hidden rounded-2xl border-2 border-fg bg-white">
+      <h2 id="assistant-title" className="border-b-2 border-fg bg-fg px-5 py-3 text-2xl font-semibold text-bg">
+        {L.title}
       </h2>
 
       <ol ref={listRef} aria-live="polite" className="grid max-h-[50vh] min-h-56 gap-3 overflow-y-auto p-4 sm:p-5">
@@ -205,7 +205,7 @@ export function OperatorAssistant({ lang, briefing }: { lang: Lang; briefing: st
               disabled={busy}
               aria-pressed={phase === "recording"}
               aria-label={phase === "recording" ? L.stop : L.tap}
-              className={`grid size-28 place-items-center rounded-full border-4 border-fg text-white transition-transform active:scale-95 disabled:opacity-60 sm:size-32 ${phase === "recording" ? "animate-mic bg-red" : "bg-hero pop"}`}
+              className={`grid size-28 place-items-center rounded-full border-4 border-fg text-white transition-transform active:scale-95 disabled:opacity-60 sm:size-32 ${phase === "recording" ? "animate-mic bg-fg" : "bg-red"}`}
             >
               {phase === "recording" ? (
                 <span className="block size-10 rounded-md bg-white" aria-hidden="true" />

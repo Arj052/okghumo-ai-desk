@@ -43,7 +43,7 @@ async function CreateAccount({ searchParams }: { searchParams: PageProps<"/welco
           operators={operators.map((o) => ({ id: o.id, name: o.name, location: o.location }))}
         />
 
-        <button type="submit" className="min-h-14 justify-self-start rounded-2xl border-2 border-fg bg-hero px-10 text-xl font-bold text-white pop">
+        <button type="submit" className="min-h-14 justify-self-start rounded-2xl border-2 border-fg bg-fg px-10 text-xl font-bold text-bg">
           Continue
         </button>
       </form>

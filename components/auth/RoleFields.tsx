@@ -5,9 +5,9 @@ import { useState } from "react";
 /** Role cards for account setup (Lovable design). The business list appears only when Operator is picked. */
 
 const ROLES = [
-  { id: "customer", emoji: "🤙", title: "Customer", blurb: "I want to raft, jump and fly. Let's go." },
-  { id: "agency", emoji: "🧳", title: "Travel agency", blurb: "I book groups and need quick prices, slots and rules." },
-  { id: "operator", emoji: "🛟", title: "Operator / owner", blurb: "I run the activities and confirm bookings." },
+  { id: "customer", title: "Customer", blurb: "I want to raft, jump and fly. Let's go." },
+  { id: "agency", title: "Travel agency", blurb: "I book groups and need quick prices, slots and rules." },
+  { id: "operator", title: "Operator / owner", blurb: "I run the activities and confirm bookings." },
 ] as const;
 type Role = (typeof ROLES)[number]["id"];
 
@@ -23,12 +23,11 @@ export function RoleFields({ initialRole, initialOperator, operators }: { initia
             return (
               <label
                 key={r.id}
-                className={`relative flex min-h-40 cursor-pointer flex-col gap-2 rounded-3xl border-2 border-fg p-5 transition-transform hover:-translate-y-1 has-focus-visible:outline-2 has-focus-visible:outline-red ${active ? "bg-hero text-white pop" : "bg-white"}`}
+                className={`relative flex min-h-32 cursor-pointer flex-col gap-2 rounded-2xl border-2 border-fg p-5 transition-transform hover:-translate-y-1 has-focus-visible:outline-2 has-focus-visible:outline-red ${active ? "bg-fg text-bg" : "bg-white"}`}
               >
                 <input type="radio" name="role" value={r.id} required checked={active} onChange={() => setRole(r.id)} className="sr-only" />
-                <span className="text-5xl" aria-hidden="true">{r.emoji}</span>
                 <span className="text-2xl font-bold">{r.title}</span>
-                <span className={`text-lg ${active ? "text-white" : "text-slate"}`}>{r.blurb}</span>
+                <span className={`text-lg ${active ? "text-bg/80" : "text-slate"}`}>{r.blurb}</span>
                 {active && <span className="absolute top-4 right-4 rounded-full bg-lime px-2 py-0.5 text-sm font-bold text-fg">Picked</span>}
               </label>
             );
@@ -37,7 +36,7 @@ export function RoleFields({ initialRole, initialOperator, operators }: { initia
       </fieldset>
 
       {role === "operator" && (
-        <fieldset className="max-w-xl rounded-3xl border-2 border-fg bg-mist p-5">
+        <fieldset className="max-w-xl rounded-2xl border-2 border-fg bg-mist p-5">
           <legend className="px-1 text-lg font-semibold">Which business do you manage?</legend>
           <div className="mt-2 grid gap-2">
             {operators.map((o) => (

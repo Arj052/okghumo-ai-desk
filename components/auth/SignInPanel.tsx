@@ -81,7 +81,7 @@ export function SignInPanel({ next, error }: { next: string; error: string | nul
             type="button"
             aria-selected={channel === c}
             onClick={() => { setChannel(c); setValue(""); setMsg(null); }}
-            className={`min-h-12 rounded-xl text-lg font-bold ${channel === c ? "border-2 border-fg bg-white pop" : "text-slate"}`}
+            className={`min-h-12 rounded-xl text-lg font-bold ${channel === c ? "border-2 border-fg bg-white" : "text-slate"}`}
           >
             {c === "phone" ? "📱 Phone" : "✉️ Email"}
           </button>
@@ -113,7 +113,7 @@ export function SignInPanel({ next, error }: { next: string; error: string | nul
           </label>
         )}
         {msg && <p role="alert" className="rounded-xl border-2 border-red bg-[#fde8e8] px-4 py-3 text-lg font-semibold text-[#8a1c1c]">{msg}</p>}
-        <button type="submit" disabled={busy || !value.trim() || (mode === "password" && !password)} className="min-h-14 rounded-2xl border-2 border-fg bg-hero px-6 text-xl font-bold text-white pop disabled:opacity-50">
+        <button type="submit" disabled={busy || !value.trim() || (mode === "password" && !password)} className="min-h-14 rounded-2xl border-2 border-fg bg-fg px-6 text-xl font-bold text-bg disabled:opacity-50">
           {busy ? "Please wait…" : mode === "password" ? "Sign in" : "Send code"}
         </button>
         <button type="button" onClick={() => { setMode(mode === "code" ? "password" : "code"); setMsg(null); }} className="min-h-12 justify-self-start text-lg underline">
@@ -183,7 +183,7 @@ function OtpDialog({ channel, identifier, demo, next, onClose, onResend }: { cha
 
   return (
     <div className="fixed inset-0 z-50 flex items-center justify-center bg-fg/60 p-4" onMouseDown={(e) => e.target === e.currentTarget && onClose()}>
-      <div ref={box} role="dialog" aria-modal="true" aria-labelledby="otp-title" className="max-h-[calc(100dvh-2rem)] w-full max-w-md overflow-y-auto rounded-3xl border-2 border-fg bg-white p-6 pop">
+      <div ref={box} role="dialog" aria-modal="true" aria-labelledby="otp-title" className="max-h-[calc(100dvh-2rem)] w-full max-w-md overflow-y-auto rounded-2xl border-2 border-fg bg-white p-6">
         <h2 id="otp-title" className="font-display text-3xl">Enter your code</h2>
         <p className="mt-1 text-lg break-words text-slate">
           We sent a 4-digit code to <strong className="text-fg">{identifier}</strong>
@@ -210,7 +210,7 @@ function OtpDialog({ channel, identifier, demo, next, onClose, onResend }: { cha
             className="min-h-16 w-full rounded-2xl border-2 border-fg bg-bg text-center font-mono text-4xl font-bold tracking-[0.6em]"
           />
           <p role="alert" className="mt-2 min-h-7 text-lg font-semibold text-[#8a1c1c]">{msg}</p>
-          <button type="submit" disabled={busy || code.length !== 4} className="min-h-14 w-full rounded-2xl border-2 border-fg bg-hero text-xl font-bold text-white pop disabled:opacity-50">
+          <button type="submit" disabled={busy || code.length !== 4} className="min-h-14 w-full rounded-2xl border-2 border-fg bg-fg text-xl font-bold text-bg disabled:opacity-50">
             {busy ? "Checking…" : "Verify"}
           </button>
         </form>

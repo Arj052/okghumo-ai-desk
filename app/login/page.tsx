@@ -23,7 +23,7 @@ async function SignInBox({ searchParams }: { searchParams: PageProps<"/login">["
 export default function LoginPage({ searchParams }: PageProps<"/login">) {
   return (
     <main className="min-h-screen bg-bg">
-      <div className="border-b-2 border-fg bg-hero px-4 pt-8 pb-12 text-white">
+      <div className="border-b-2 border-fg bg-fg px-4 pt-8 pb-12 text-bg">
         <div className="mx-auto max-w-md">
           <span className="rounded-xl bg-bg px-3 py-1 font-display text-2xl text-fg">OkGhumo</span>
           <h1 className="mt-6 font-display text-4xl leading-tight sm:text-5xl">Your adventure desk starts here.</h1>
@@ -31,7 +31,7 @@ export default function LoginPage({ searchParams }: PageProps<"/login">) {
         </div>
       </div>
       <div className="mx-auto -mt-6 max-w-md px-4 pb-10">
-        <div className="rounded-3xl border-2 border-fg bg-white p-5 pop sm:p-6">
+        <div className="rounded-2xl border-2 border-fg bg-white p-5 sm:p-6">
           <Suspense fallback={<p className="text-xl">Loading…</p>}>
             <SignInBox searchParams={searchParams} />
           </Suspense>
