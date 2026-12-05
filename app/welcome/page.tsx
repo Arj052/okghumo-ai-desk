@@ -31,7 +31,7 @@ async function CreateAccount({ searchParams }: { searchParams: PageProps<"/welco
         </p>
       )}
 
-      <form action={chooseRole} className="mt-8 grid gap-8">
+      <form action={chooseRole} noValidate className="mt-8 grid gap-8">
         <label className="grid max-w-xl gap-2 text-xl font-semibold">
           Your name
           <input name="name" required minLength={2} maxLength={80} autoComplete="name" defaultValue={user?.displayName ?? ""} className="min-h-14 rounded-xl border-2 border-fg bg-white px-4 text-xl font-normal" />

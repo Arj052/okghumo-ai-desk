@@ -26,7 +26,7 @@ async function Form({ searchParams }: { searchParams: PageProps<"/welcome/passwo
           {error}
         </p>
       )}
-      <form action={setPassword} className="mt-8 grid max-w-md gap-5">
+      <form action={setPassword} noValidate className="mt-8 grid max-w-md gap-5">
         <label className="grid gap-2 text-xl font-semibold">
           New password
           <input type="password" name="password" required minLength={config.auth.minPasswordLength} maxLength={200} autoComplete="new-password" className="min-h-14 rounded-xl border-2 border-fg bg-white px-4 text-xl font-normal" />
