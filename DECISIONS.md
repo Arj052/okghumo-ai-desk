@@ -166,3 +166,12 @@ Lines not marked as drafts state facts: counts and prices from `data/seed_data.j
 - The operator assistant (`/api/operator/chat`) is read-only. It answers from the operator's own dashboard data, and replies with numbers that are not in the data are replaced by the code-built briefing.
 - Gemini runs with `thinking_level: minimal`: replies dropped from timeouts of 20 s or more to about 1.5 s per call.
 - DRAFT wording waiting for team approval: Gen Z customer copy, agency copy, operator assistant copy (EN/HI).
+
+## Forced sign-in and account setup (2026-12-06)
+- Every page needs sign-in first: Google, email, or phone. Guest chat is removed. Chat and voice APIs return 401 when signed out.
+- Email and phone use a 4-digit one-time code: random per request, stored only as a salted SHA-256 hash, valid 5 min, 5 tries, at most 3 codes per 10 min per number or email, plus per-IP rate limits.
+- DEMO: no SMS or email sender is connected, so the code is shown on screen in a box labelled "Demo" (`config.auth.demoOtp`). Turn this off once Twilio or an SMTP sender is added. Team decision: a demo code instead of a fixed list of 100 codes.
+- Auth stays in Supabase (team decision, not Firebase). Each way a person signs in is its own `login_methods` row (google / email / phone).
+- Phone users get an internal, undeliverable auth email (`p<digits>@phone.okghumo.invalid`). Their real number is in `profiles.phone`.
+- Setup is forced in order: name + role (operators also pick their business), then a password. Supabase Auth stores only a bcrypt hash of the password. Next time, people sign in with email or phone plus their password.
+- Screen design comes from the Lovable prototype (sign-in card, overlay code pop-up, role cards, step pills).
