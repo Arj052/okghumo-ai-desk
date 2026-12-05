@@ -58,21 +58,6 @@ export async function Dashboard({ searchParams }: { searchParams: Promise<Record
       {/* 0. Assistant: big chat with a large mic, the default view (key resets it when the language changes) */}
       <OperatorAssistant key={lang} lang={lang} briefing={briefing(d, lang)} />
 
-      {/* 1. While you were away (computed in code) */}
-      <section className="rounded-xl border-2 border-fg bg-mist p-6">
-        <h2 className="text-2xl font-semibold">{L.awayTitle}</h2>
-        <p className="mt-2 text-2xl leading-snug">{L.awaySummary(hour12(d.since), d.counts.total, d.counts.ai, d.counts.waiting, d.counts.now, inr(d.counts.money))}</p>
-      </section>
-
-      {/* 2. Big number cards: each filters the list */}
-      <section className="grid grid-cols-2 gap-4 md:grid-cols-5">
-        <NumberCard href="all" active={filter === "all"} label={L.cards.total} value={String(d.counts.total)} icon="💬" />
-        <NumberCard href="ai" active={filter === "ai"} label={L.cards.ai} value={String(d.counts.ai)} icon="✓" tone="green" />
-        <NumberCard href="waiting" active={filter === "waiting"} label={L.cards.waiting} value={String(d.counts.waiting)} icon="⏳" tone="amber" />
-        <NumberCard href="now" active={filter === "now"} label={L.cards.now} value={String(d.counts.now)} icon="!" tone="red" />
-        <NumberCard href="money" active={filter === "money"} label={L.cards.money} value={inr(d.counts.money)} icon="₹" />
-      </section>
-
       {filter === "all" ? (
         <>
           {/* 3. Needs you now */}
@@ -82,9 +67,6 @@ export async function Dashboard({ searchParams }: { searchParams: Promise<Record
       ) : (
         <TicketList title={filterTitle(filter, L)} tickets={filtered} labels={L} lang={lang} tone="plain" showAll />
       )}
-
-      {/* 4. Charts */}
-      <Charts charts={d.charts} lang={lang} />
 
       {/* 5. Today's slots */}
       <section className="grid gap-4">
@@ -127,8 +109,28 @@ export async function Dashboard({ searchParams }: { searchParams: Promise<Record
         )}
       </section>
 
-      {/* 8. Redirected counter (no details) */}
-      <p className="text-lg">↩ {L.redirected(d.redirected)}</p>
+      {/* Simple by default: the summary, filters and charts sit behind one toggle. */}
+      <details className="rounded-xl border-2 border-fg bg-white p-4 [&[open]>summary]:mb-4" open={filter !== "all"}>
+        <summary className="min-h-12 cursor-pointer content-center text-xl font-semibold">{lang === "hi" ? "आज के आँकड़े" : "Today's numbers and charts"}</summary>
+        <div className="grid gap-6">
+      {/* 1. While you were away (computed in code) */}
+        <section className="rounded-xl border-2 border-fg bg-mist p-6">
+          <h2 className="text-2xl font-semibold">{L.awayTitle}</h2>
+          <p className="mt-2 text-2xl leading-snug">{L.awaySummary(hour12(d.since), d.counts.total, d.counts.ai, d.counts.waiting, d.counts.now, inr(d.counts.money))}</p>
+        </section>
+  
+        {/* 2. Big number cards: each filters the list */}
+        <section className="grid grid-cols-2 gap-4 md:grid-cols-5">
+          <NumberCard href="all" active={filter === "all"} label={L.cards.total} value={String(d.counts.total)} icon="💬" />
+          <NumberCard href="ai" active={filter === "ai"} label={L.cards.ai} value={String(d.counts.ai)} icon="✓" tone="green" />
+          <NumberCard href="waiting" active={filter === "waiting"} label={L.cards.waiting} value={String(d.counts.waiting)} icon="⏳" tone="amber" />
+          <NumberCard href="now" active={filter === "now"} label={L.cards.now} value={String(d.counts.now)} icon="!" tone="red" />
+          <NumberCard href="money" active={filter === "money"} label={L.cards.money} value={inr(d.counts.money)} icon="₹" />
+        </section>
+          <Charts charts={d.charts} lang={lang} />
+          <p className="text-lg">↩ {L.redirected(d.redirected)}</p>
+        </div>
+      </details>
 
       {/* 7. Customer drawer */}
       {d.customer && (
