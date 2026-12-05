@@ -29,6 +29,16 @@ SUPABASE_AUTH_EXTERNAL_GOOGLE_SECRET=      # same client; never commit it
 
 Restart with `supabase stop && supabase start` after changing it. The Google app is in Testing mode, so only the team's five test users can sign in.
 
+## Live site
+
+https://okghumo-ai-desk.vercel.app (Vercel project `okghumo-ai-desk`). Deploy with:
+
+```bash
+npx vercel deploy --prod
+```
+
+Server-only keys go in Vercel > Project > Settings > Environment Variables, never in the repo.
+
 ## Checks
 
 ```bash
