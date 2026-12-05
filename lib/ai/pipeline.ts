@@ -9,6 +9,7 @@ import { memoryPatch, planTurn, type TicketPlan } from "./plan";
 import { matchSafetyTopics, WEATHER_TOPIC } from "./safetyGate";
 import type { Extraction, Lang } from "./schema";
 import { validateReply } from "./validator";
+import { factualReply } from "./factualReply";
 
 /**
  * One customer turn, identical for voice and text (brief 7.4):
@@ -197,8 +198,9 @@ export async function runTurn(deps: TurnDeps, input: TurnInput): Promise<TurnRes
       if (ticket) await store.insertTicketEvents([{ ticket_id: ticket.id, actor: "system", event: "validator_blocked", detail: { reason: verdict.reason } }]);
       reply = null;
       if (!ticket) ticket = await saveTicket({ type: "enquiry", status: "pending_operator", summary: `${activity ? `${activity.name}. ` : ""}The assistant's answer was held back. Customer said: "${text.slice(0, 200)}"`, amount_at_stake_inr: 0, promise: "The operator will reply" });
+      const factual = FACTUAL_INTENTS.has(x.intent) ? factualReply(plan.facts, lang) : null;
       return respond(
-        { reply: withNote(t("operator_will_confirm", lang), x, lang), language: lang, route: "fallback", template: "operator_will_confirm", ticket, showChips: false },
+        { reply: withNote(factual ?? t("operator_will_confirm", lang), x, lang), language: lang, route: "fallback", template: "operator_will_confirm", ticket, showChips: false },
         { validator: verdict.reason },
       );
     }
@@ -209,8 +211,12 @@ export async function runTurn(deps: TurnDeps, input: TurnInput): Promise<TurnRes
   if (!ticket || ticket.status === "ai_resolved") {
     ticket = await saveTicket({ type: ticket?.type ?? "enquiry", status: "needs_human", summary: `${activity ? `${activity.name}. ` : ""}The assistant could not phrase an answer. Customer said: "${text.slice(0, 200)}"`, amount_at_stake_inr: 0, promise: "The operator will reply" });
   }
-  return respond({ reply: withNote(t("fallback", lang), x, lang), language: lang, route: "fallback", template: "fallback", ticket, showChips: false });
+  const factual = FACTUAL_INTENTS.has(x.intent) ? factualReply(plan.facts, lang) : null;
+  return respond({ reply: withNote(factual ?? t("fallback", lang), x, lang), language: lang, route: "fallback", template: "fallback", ticket, showChips: false });
 }
+
+/** Intents whose answer is fully computed by code, so a factual fallback is safe. */
+const FACTUAL_INTENTS = new Set(["price", "eligibility", "booking_request", "group_change"]);
 
 function withNote(reply: string, x: Extraction, lang: Lang) {
   return x.has_unrelated_part ? `${reply} ${t("bookings_only_note", lang)}` : reply;
