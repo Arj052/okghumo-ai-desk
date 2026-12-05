@@ -11,6 +11,7 @@
 import { createClient } from "@supabase/supabase-js";
 import seed from "../data/seed_data.json";
 import { requireEnv } from "../lib/env";
+import { DEMO_GROUPS, DEMO_GROUPS_SLOT, IST_OFFSET, activityById, generateSlots } from "../lib/data/seed";
 
 type Row = Record<string, unknown>;
 
@@ -18,9 +19,6 @@ const env = requireEnv("NEXT_PUBLIC_SUPABASE_URL", "SUPABASE_SERVICE_ROLE_KEY");
 const db = createClient(env.NEXT_PUBLIC_SUPABASE_URL, env.SUPABASE_SERVICE_ROLE_KEY, {
   auth: { persistSession: false, autoRefreshToken: false },
 });
-
-/** Slot times in the data are local times at the operator, all in India. */
-const IST_OFFSET = "+05:30";
 
 async function upsert(table: string, rows: Row[], onConflict: string) {
   if (rows.length === 0) return;
@@ -69,50 +67,18 @@ function activityRows(): Row[] {
   });
 }
 
-/* ---------- Slots: templates for the stated days, then overrides ---------- */
+/* ---------- Slots: templates for the stated days, then overrides (lib/data/seed.ts) ---------- */
 
 function slotRows(): Row[] {
-  const { start_date, days, templates } = seed.slot_generation as {
-    start_date: string;
-    days: number;
-    templates: Record<string, { times: string[]; capacity: number }>;
-  };
-  const operatorOf = new Map(seed.activities.map((a) => [a.id, a.operator_id]));
-  const rows = new Map<string, Row>();
-
-  for (let d = 0; d < days; d++) {
-    const date = new Date(`${start_date}T00:00:00Z`);
-    date.setUTCDate(date.getUTCDate() + d);
-    const iso = date.toISOString().slice(0, 10);
-    for (const [activityId, t] of Object.entries(templates)) {
-      const operatorId = operatorOf.get(activityId);
-      if (!operatorId) throw new Error(`Slot template for unknown activity ${activityId}`);
-      for (const time of t.times) {
-        rows.set(`${activityId}|${iso}|${time}`, {
-          activity_id: activityId,
-          operator_id: operatorId,
-          starts_at: `${iso}T${time}:00${IST_OFFSET}`,
-          capacity: t.capacity,
-          held: 0,
-          status: "open",
-          cancel_reason: null,
-        });
-      }
-    }
-  }
-
-  for (const o of seed.slot_overrides as { activity_id: string; date: string; time: string; booked?: number; status?: string; reason?: string }[]) {
-    const row = rows.get(`${o.activity_id}|${o.date}|${o.time}`);
-    if (!row) throw new Error(`Override has no matching slot: ${o.activity_id} ${o.date} ${o.time}`);
-    if (o.booked !== undefined) row.held = o.booked;
-    if (o.status === "cancelled") {
-      row.status = "cancelled";
-      row.cancel_reason = o.reason ?? null;
-    } else if ((row.held as number) >= (row.capacity as number)) {
-      row.status = "full";
-    }
-  }
-  return [...rows.values()];
+  return generateSlots().map(({ activity_id, starts_at, capacity, held, status, cancel_reason }) => ({
+    activity_id,
+    operator_id: activityById(activity_id)!.operator_id,
+    starts_at,
+    capacity,
+    held,
+    status,
+    cancel_reason,
+  }));
 }
 
 /* ---------- Customers, memory and tickets ---------- */
@@ -156,6 +122,45 @@ function ticketRows(): Row[] {
   }));
 }
 
+/** Q21: the 9 guests on the cancelled 3 pm rafting slot, as 3 clearly fake demo groups. */
+function demoGroupCustomerRows(): Row[] {
+  return DEMO_GROUPS.map((g) => ({ id: g.customer_id, name: g.name, phone_masked: null, language: "en" }));
+}
+
+function demoGroupTicketRows(): Row[] {
+  return DEMO_GROUPS.map((g) => ({
+    id: g.ticket_id,
+    operator_id: "op_ganga",
+    customer_id: g.customer_id,
+    activity_id: DEMO_GROUPS_SLOT.activity_id,
+    type: "booking_request",
+    status: "closed",
+    channel: "system",
+    summary: `Demo booking: ${g.seats} seats on the 3 pm rafting slot (demo data)`,
+    amount_at_stake_inr: 0,
+    created_at: `${DEMO_GROUPS_SLOT.date}T08:00:00${IST_OFFSET}`,
+  }));
+}
+
+/** Confirmed seats for the demo groups. Holds have no natural key, so they are replaced each run. */
+async function seedDemoGroupHolds() {
+  const startsAt = `${DEMO_GROUPS_SLOT.date}T${DEMO_GROUPS_SLOT.time}:00${IST_OFFSET}`;
+  const { data: slot, error } = await db
+    .from("slots")
+    .select("id")
+    .eq("activity_id", DEMO_GROUPS_SLOT.activity_id)
+    .eq("starts_at", startsAt)
+    .single();
+  if (error || !slot) throw new Error(`slot_holds: cannot find the 3 pm rafting slot (${error?.message ?? "missing"})`);
+  const ticketIds = DEMO_GROUPS.map((g) => g.ticket_id);
+  const del = await db.from("slot_holds").delete().in("ticket_id", ticketIds);
+  if (del.error) throw new Error(`slot_holds: ${del.error.message}`);
+  const rows = DEMO_GROUPS.map((g) => ({ slot_id: slot.id, ticket_id: g.ticket_id, seats: g.seats, status: "confirmed" }));
+  const ins = await db.from("slot_holds").insert(rows);
+  if (ins.error) throw new Error(`slot_holds: ${ins.error.message}`);
+  console.log(`  ${"slot_holds".padEnd(16)} ${rows.length}`);
+}
+
 function configRows(): Row[] {
   return [
     { key: "safety_escalation", value: seed.safety_escalation },
@@ -172,6 +177,9 @@ async function main() {
   await upsert("customers", customerRows(), "id");
   await upsert("customer_memory", memoryRows(), "customer_id,operator_id");
   await upsert("tickets", ticketRows(), "id");
+  await upsert("customers", demoGroupCustomerRows(), "id");
+  await upsert("tickets", demoGroupTicketRows(), "id");
+  await seedDemoGroupHolds();
   await upsert("config", configRows(), "key");
   console.log("Done.");
 }

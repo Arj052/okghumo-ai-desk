@@ -51,7 +51,19 @@ Choices made while building, for the team to confirm or change:
 | Guest cookie | `okg_guest` = token + HMAC-SHA256 signature, httpOnly, 30 days. Signed with a key derived from `SUPABASE_SERVICE_ROLE_KEY` (hashed with a label), so no extra environment variable is needed. On sign-in as a customer the guest row is linked to the profile and the cookie is cleared (Q9). | `lib/guest-token.ts`, `lib/guest.ts` |
 | Demo switch | Signed in: flips `profiles.role` between operator and customer (operator needs a picked business first). Signed out: Operator view goes to sign-in, Customer view to the chat. One component, removable. | `components/app/DemoSwitch.tsx` |
 | Env name | The brief's `NEXT_PUBLIC_SUPABASE_ANON_KEY` holds the project's publishable key (`sb_publishable_…`); the Supabase guide calls it `NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY`. Same value. | `lib/env.ts` |
-| Tests | Vitest 5 (`npm test`); `@types/node` raised to 24 to match Node 24 and Vitest's peer range. | `vitest.config.ts`, `tests/` |
+| Tests | Vitest 5 (`npm test`); `@types/node` raised to 24 to match Node 24 and Vitest's peer range. | `vitest.config.mts`, `tests/` |
+
+## Milestone 3 notes (2026-12-05)
+
+| Topic | What was built | Where |
+|---|---|---|
+| Tools | Pure functions: eligibility (single person and group, camels), availability (blackouts, min group, alternatives), pricing (per person, per unit, minimum charge, weight bands, weight surcharges), refund and change notice. Writing tools (tickets, holds, memory, reschedule) go through a `Store` interface. | `lib/tools/` |
+| Store | `SupabaseStore` (service role, server only) for the app; `MemoryStore` for tests. Slot times come back from Postgres in UTC and are turned back into India time (+05:30) so the tools read the right date and hour. Checked locally: cancelling the 5 Dec 3 pm rafting slot moved the 3 demo groups (9 guests) to 6 Dec 7 am under one ticket. | `lib/tools/supabaseStore.ts`, `scripts/dev/store-smoke.ts` |
+| Looser limits | Where `conflict_note` says an activity's own rule is looser than the global table (bungee max age, bungee min weight 35 kg, go-karting min age 10), the looser value is kept in `LOOSER_LIMITS` and a person between the two values escalates as borderline (Q14). | `lib/tools/conflicts.ts` |
+| s07 ticket | s07 (unclear medical question) now expects escalation with an `enquiry` ticket in `needs_human`; the data had no ticket for it. | `data/test_scenarios.json` |
+| New scenarios | s51 to s56 cover the team answers from this milestone (camel pairs, weight band gaps, borderline limits, slot override, demo groups). 56 scenarios in all. | `data/test_scenarios.json` |
+| Seed additions | Shared slot generation in `lib/data/seed.ts` so the seed and tests see the same slots. Adds the Q20 override (6 Dec 11 am rafting, 20 booked, matching t_002's "4 seats left") and the Q21 demo groups A, B and C (4 + 3 + 2 guests, confirmed holds on the 5 Dec 3 pm rafting slot). Re-running the seed gives the same result. | `lib/data/seed.ts`, `scripts/seed.ts` |
+| Tests | 55 tool tests plus the milestone 2 tests: 63 pass. | `tests/tools.test.ts` |
 
 ## Where the build departs from the Draftly brief, and why
 
