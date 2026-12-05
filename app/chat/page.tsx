@@ -1,5 +1,6 @@
 import type { Metadata } from "next";
 import { Suspense } from "react";
+import { AppHeader } from "@/components/app/AppHeader";
 import { ComingSoon } from "@/components/ComingSoon";
 import { operatorById } from "@/lib/landing/data";
 
@@ -33,10 +34,13 @@ async function RequestSummary({ searchParams }: { searchParams: PageProps<"/chat
 
 export default function ChatPage({ searchParams }: PageProps<"/chat">) {
   return (
+    <>
+    <AppHeader />
     <ComingSoon label="Customer chat" title="Talk to the AI" milestone="milestone 5">
       <Suspense fallback={null}>
         <RequestSummary searchParams={searchParams} />
       </Suspense>
     </ComingSoon>
+    </>
   );
 }

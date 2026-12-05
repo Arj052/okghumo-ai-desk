@@ -1,0 +1,36 @@
+import { switchView } from "@/lib/session-actions";
+
+/**
+ * Demo switch (brief 7.2). Shown only when NEXT_PUBLIC_DEMO_SWITCH=true.
+ * Self-contained: delete this file and its one use in AppHeader to remove it.
+ */
+export function DemoSwitch({ current }: { current: "operator" | "customer" | null }) {
+  if (process.env.NEXT_PUBLIC_DEMO_SWITCH !== "true") return null;
+
+  const item = (view: "operator" | "customer", label: string) => {
+    const active = current === view;
+    return (
+      <button
+        type="submit"
+        name="view"
+        value={view}
+        aria-pressed={active}
+        className={`min-h-11 px-4 text-base font-medium ${
+          active ? "bg-fg text-bg" : "bg-white text-fg hover:bg-mist"
+        }`}
+      >
+        {label}
+      </button>
+    );
+  };
+
+  return (
+    <form action={switchView} className="flex items-center gap-2">
+      <span className="label hidden text-slate sm:inline">Demo</span>
+      <div role="group" aria-label="Demo: switch view" className="flex overflow-hidden rounded-md border-2 border-fg">
+        {item("operator", "Operator view")}
+        {item("customer", "Customer view")}
+      </div>
+    </form>
+  );
+}
