@@ -1,7 +1,11 @@
 -- Row Level Security tests (project brief section 7.1). Run with: npm run test:rls
 -- Self-contained: creates its own operators, users and rows, and rolls everything back.
 begin;
+-- Run as postgres, as the local run does. On the hosted project the CLI connects as a
+-- login role that can become postgres but cannot use the `extensions` schema itself.
+set local role postgres;
 create extension if not exists pgtap with schema extensions;
+set local search_path = public, extensions;
 select plan(24);
 
 ---------------------------------------------------------------------------
@@ -71,7 +75,7 @@ select throws_ok($$ insert into public.activities (id, operator_id, name, catego
 ---------------------------------------------------------------------------
 -- Operator A
 ---------------------------------------------------------------------------
-reset role;
+set local role postgres;
 set local role authenticated;
 set local request.jwt.claims = '{"sub": "11111111-1111-1111-1111-111111111111", "role": "authenticated"}';
 
@@ -119,7 +123,7 @@ select throws_ok($$ select * from public.config $$, '42501', null, 'signed-in us
 ---------------------------------------------------------------------------
 -- Operator B cannot see the ticket operator A just changed
 ---------------------------------------------------------------------------
-reset role;
+set local role postgres;
 set local role authenticated;
 set local request.jwt.claims = '{"sub": "22222222-2222-2222-2222-222222222222", "role": "authenticated"}';
 
@@ -132,7 +136,7 @@ select results_eq(
 ---------------------------------------------------------------------------
 -- Customer
 ---------------------------------------------------------------------------
-reset role;
+set local role postgres;
 set local role authenticated;
 set local request.jwt.claims = '{"sub": "33333333-3333-3333-3333-333333333333", "role": "authenticated"}';
 
