@@ -10,7 +10,11 @@ export const config = {
     sttModel: "saaras:v4",
     /** codemix keeps Hinglish as spoken (English words in Latin script, Hindi in Devanagari). */
     sttMode: "codemix",
-    chatModel: "sarvam-105b",
+    /** Tried live: -conversations (no reasoning) missed activities; low reasoning misread intents. */
+    chatModel: "sarvam-105b" as string,
+    /** Phrasing replies: no reasoning, so it never runs out of tokens mid-reply (seen live). */
+    composeModel: "sarvam-105b-conversations",
+    reasoningEffort: "low" as "low" | "medium" | "high",
     ttsModel: "bulbul:v3",
     /** API default speaker for bulbul:v3. */
     ttsSpeaker: "shubh",

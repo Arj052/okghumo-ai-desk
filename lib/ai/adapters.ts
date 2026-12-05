@@ -74,18 +74,19 @@ export function sarvamAdapter(apiKey = process.env.SARVAM_API_KEY): ChatModel | 
             "api-subscription-key": apiKey,
           },
           body: JSON.stringify({
-            model: config.sarvam.chatModel,
+            model: req.json ? config.sarvam.chatModel : config.sarvam.composeModel,
             messages: [
               { role: "system", content: req.system },
-              { role: "user", content: req.user },
+              { role: "user", content: req.json ? `${req.user}\n\nReturn one JSON object matching this JSON Schema, no other text:\n${JSON.stringify(req.json.schema)}` : req.user },
             ],
             temperature: req.temperature ?? 0.3,
-            max_tokens: Math.max(req.maxTokens ?? 600, 2000),
-            // The API accepts only low | medium | high (null still reasons). Low keeps it fast;
-            // reasoning tokens count against max_tokens, so callers leave room.
-            reasoning_effort: "low",
+            max_tokens: Math.max(req.maxTokens ?? 600, 3000),
+            // sarvam-105b-conversations never reasons; sarvam-105b accepts only low | medium | high.
+            ...(req.json && config.sarvam.chatModel === "sarvam-105b" ? { reasoning_effort: config.sarvam.reasoningEffort } : {}),
             ...(req.json
-              ? { response_format: { type: "json_schema", json_schema: { name: req.json.name, schema: req.json.schema, strict: true } } }
+              ? // Strict json_schema made the model loop to max_tokens live; JSON mode plus the schema
+                // in the prompt works, and parseExtraction validates every field anyway.
+                { response_format: { type: "json_object" } }
               : {}),
           }),
           signal: AbortSignal.timeout(config.ai.timeoutMs),

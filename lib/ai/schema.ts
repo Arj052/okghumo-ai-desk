@@ -78,6 +78,21 @@ export function parseExtraction(raw: string | unknown): Extraction | null {
       return null;
     }
   }
+  // Models sometimes leave out empty lists and false flags: fill only those defaults, nothing factual.
+  if (value && typeof value === "object" && !Array.isArray(value)) {
+    const v = value as Record<string, unknown>;
+    const defaults: Record<string, unknown> = {
+      activity_id: null, date: null, time_preference: null, group: [], group_size: null, safety_flag: false,
+      free_text_question: null, hours_before: null, combo_activity_ids: [], extras: [], policy_topic: null, has_unrelated_part: false,
+    };
+    for (const [k, d] of Object.entries(defaults)) if (v[k] === undefined) v[k] = d;
+    if (Array.isArray(v.group)) {
+      v.group = v.group.map((p) => {
+        const person = { label: null, age: null, weight_kg: null, height_cm: null, can_swim: null, conditions: [], has_guardian: null, can_stand_long: null, has_medical_certificate: null };
+        return p && typeof p === "object" ? { ...person, ...Object.fromEntries(Object.entries(p).filter(([, x]) => x !== undefined)) } : p;
+      });
+    }
+  }
   const parsed = ExtractionSchema.safeParse(value);
   return parsed.success ? parsed.data : null;
 }
