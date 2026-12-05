@@ -2,7 +2,7 @@ import "server-only";
 import { connection } from "next/server";
 import { createClient } from "@/lib/supabase/server";
 
-export type Role = "operator" | "customer";
+export type Role = "operator" | "customer" | "agency";
 
 export type CurrentUser = {
   id: string;

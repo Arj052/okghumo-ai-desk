@@ -12,10 +12,11 @@ const operatorIds = operators.map((o) => o.id) as [string, ...string[]];
 
 const ChooseRole = z.discriminatedUnion("role", [
   z.object({ role: z.literal("customer"), next: z.string().optional() }),
+  z.object({ role: z.literal("agency"), next: z.string().optional() }),
   z.object({ role: z.literal("operator"), operatorId: z.enum(operatorIds), next: z.string().optional() }),
 ]);
 
-/** "I am an operator" / "I am a customer" (brief 7.2). */
+/** Sign-up role picker: customer, travel agency or operator. Each opens its own desk. */
 export async function chooseRole(formData: FormData) {
   const user = await getCurrentUser();
   if (!user) redirect("/login?next=/welcome");
@@ -36,12 +37,13 @@ export async function chooseRole(formData: FormData) {
     redirect(next.startsWith("/operator") ? next : "/operator");
   }
 
-  const { error } = await supabase.from("profiles").update({ role: "customer" }).eq("id", user.id);
+  const { error } = await supabase.from("profiles").update({ role: input.role }).eq("id", user.id);
   if (error) redirect("/welcome?error=save");
   await ensureCustomerForProfile(user.id, user.displayName);
   await linkGuestToProfile(user.id);
-  const next = safeNext(input.next, "/chat");
-  redirect(next.startsWith("/operator") ? "/chat" : next);
+  const home = input.role === "agency" ? "/agency" : "/customer";
+  const next = safeNext(input.next, home);
+  redirect(next.startsWith("/operator") || next === "/chat" || next.startsWith("/agency") || next === "/customer" ? home : next);
 }
 
 const SwitchView = z.object({ view: z.enum(["operator", "customer"]) });
@@ -66,5 +68,5 @@ export async function switchView(formData: FormData) {
   }
   await supabase.from("profiles").update({ role: "customer" }).eq("id", user.id);
   await ensureCustomerForProfile(user.id, user.displayName);
-  redirect("/chat");
+  redirect("/customer");
 }

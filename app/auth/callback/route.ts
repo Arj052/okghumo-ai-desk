@@ -26,7 +26,7 @@ export async function GET(request: Request) {
     return NextResponse.redirect(`${origin}/welcome?next=${encodeURIComponent(next)}`);
   }
 
-  if (profile.role === "customer") {
+  if (profile.role === "customer" || profile.role === "agency") {
     // Q9: signing in saves the guest's chat history.
     try {
       await ensureCustomerForProfile(data.user.id, profile.display_name);
@@ -39,5 +39,8 @@ export async function GET(request: Request) {
   if (profile.role === "operator" && profile.operator_id) {
     return NextResponse.redirect(`${origin}${next.startsWith("/operator") ? next : "/operator"}`);
   }
-  return NextResponse.redirect(`${origin}${next}`);
+  // Each role opens its own desk unless the user was heading somewhere specific.
+  const home = profile.role === "agency" ? "/agency" : "/customer";
+  const target = next === "/" || next === "/chat" || next.startsWith("/operator") ? home : next;
+  return NextResponse.redirect(`${origin}${target}`);
 }

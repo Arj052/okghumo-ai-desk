@@ -9,7 +9,8 @@ import { createAdminClient } from "@/lib/supabase/admin";
  */
 export async function currentCustomerId(create: boolean): Promise<string | null> {
   const user = await getCurrentUser().catch(() => null);
-  if (user?.role === "customer") return create ? ensureCustomerForProfile(user.id, user.displayName) : findProfileCustomer(user.id);
+  // Agencies chat through the same customer row as their own profile.
+  if (user?.role === "customer" || user?.role === "agency") return create ? ensureCustomerForProfile(user.id, user.displayName) : findProfileCustomer(user.id);
   if (create) return getOrCreateGuestCustomer();
   const token = await readGuestToken();
   if (!token) return null;

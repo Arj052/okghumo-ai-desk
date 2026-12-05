@@ -5,7 +5,7 @@ import { NextResponse, type NextRequest } from "next/server";
  * Runs before app routes (brief 7.2):
  * - refreshes the Supabase session cookie once per navigation
  * - /operator/* needs a signed-in operator who has picked their operator
- * - /customer/* and /welcome need a signed-in user
+ * - /agency/* needs a signed-in travel agency; /customer/* (not /customer itself) and /welcome need a signed-in user
  * Guests can use /chat without signing in (Q9).
  */
 export async function proxy(request: NextRequest) {
@@ -33,10 +33,16 @@ export async function proxy(request: NextRequest) {
 
   const path = request.nextUrl.pathname;
   const isOperatorArea = path === "/operator" || path.startsWith("/operator/");
-  const needsSignIn = isOperatorArea || path.startsWith("/customer") || path === "/welcome";
+  const isAgencyArea = path === "/agency" || path.startsWith("/agency/");
+  const needsSignIn = isOperatorArea || isAgencyArea || path.startsWith("/customer/") || path === "/welcome";
   if (!needsSignIn) return response;
 
   if (!userId) return redirectKeepingCookies(request, `/login?next=${encodeURIComponent(path)}`, response);
+
+  if (isAgencyArea) {
+    const { data: profile } = await supabase.from("profiles").select("role").eq("id", userId).maybeSingle();
+    if (profile?.role !== "agency") return redirectKeepingCookies(request, `/welcome?next=${encodeURIComponent(path)}`, response);
+  }
 
   if (isOperatorArea) {
     const { data: profile } = await supabase
@@ -63,5 +69,5 @@ function redirectKeepingCookies(request: NextRequest, to: string, from: NextResp
 }
 
 export const config = {
-  matcher: ["/operator/:path*", "/customer/:path*", "/chat/:path*", "/welcome", "/login", "/api/:path*"],
+  matcher: ["/operator/:path*", "/agency/:path*", "/customer/:path*", "/chat/:path*", "/welcome", "/login", "/api/:path*"],
 };
