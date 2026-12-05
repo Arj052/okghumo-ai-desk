@@ -159,6 +159,11 @@ export function Chat({ operators, initialOperator, welcomeBack }: { operators: O
         setPhase("idle");
         return;
       }
+      if (res.status === 429) {
+        setNotice("Too many messages at once. Please wait a moment.");
+        setPhase("idle");
+        return;
+      }
       if (!res.ok) throw new Error();
       const data = (await res.json()) as { transcript: string };
       sttFails.current = 0;
@@ -190,7 +195,7 @@ export function Chat({ operators, initialOperator, welcomeBack }: { operators: O
       await audio.play();
     } catch (e) {
       setPlaying(null);
-      setNotice(e instanceof Error && e.message === "503" ? "Spoken replies aren't available right now." : "Couldn't play the reply. Please read it above.");
+      setNotice(e instanceof Error && e.message === "503" ? "Spoken replies aren't available right now." : e instanceof Error && e.message === "429" ? "Too many requests. Please wait a moment." : "Couldn't play the reply. Please read it above.");
     }
   }
 
