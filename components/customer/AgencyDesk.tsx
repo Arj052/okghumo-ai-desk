@@ -8,10 +8,10 @@ import type { DeskActivity, DeskRequest } from "@/lib/desk";
 
 type Operator = { id: string; name: string; location: string };
 const STATUS: Record<string, string> = {
-  pending_operator: "⏳ Waiting for operator",
-  needs_human: "📞 Operator will call",
-  ai_resolved: "✓ Answered",
-  closed: "✓ Done",
+  pending_operator: "Waiting for operator",
+  needs_human: "Operator will call",
+  ai_resolved: "Answered",
+  closed: "Done",
 };
 const rs = (n: number) => `Rs ${n.toLocaleString("en-IN")}`;
 
@@ -21,13 +21,12 @@ export function AgencyDesk({ activities, operators, requests }: { activities: De
       <section aria-labelledby="agency-title" className="min-w-0">
         <h1 id="agency-title" className="font-display text-4xl">Group booking assistant</h1>
         <p className="mt-1 text-lg text-slate">Ask about prices, group sizes, free slots and age or weight rules. Seat requests go to the operator to confirm.</p>
-        <div className="mt-5 rounded-3xl border-2 border-fg bg-white p-4 sm:p-6">
+        <div className="mt-5 rounded-2xl border border-fg/20 bg-white p-4 sm:p-6">
           <Chat
             operators={operators}
             initialOperator={operators[0]?.id ?? null}
             welcomeBack={null}
-            startTyping
-            intro="Hello! Tell me the activity, date and group size, for example: rafting for 20 people on 12 December."
+            intro="Tell me the activity, date and group size, for example: rafting for 20 people on 12 December. Type or tap the mic."
           />
         </div>
       </section>
@@ -38,7 +37,7 @@ export function AgencyDesk({ activities, operators, requests }: { activities: De
           {requests.length ? (
             <ul className="mt-3 grid gap-2">
               {requests.map((r) => (
-                <li key={r.id} className="rounded-xl border-2 border-fg/30 bg-white px-4 py-3">
+                <li key={r.id} className="rounded-xl border border-fg/20 bg-white px-4 py-3">
                   <p className="text-lg font-semibold">{r.title}</p>
                   <p className="text-base text-slate">
                     {r.when} · {STATUS[r.status] ?? r.status}
@@ -56,7 +55,7 @@ export function AgencyDesk({ activities, operators, requests }: { activities: De
 
         <section aria-labelledby="rates">
           <h2 id="rates" className="text-2xl font-semibold">Rates per person</h2>
-          <ul className="mt-3 divide-y-2 divide-mist rounded-xl border-2 border-fg/30 bg-white">
+          <ul className="mt-3 divide-y-2 divide-mist rounded-xl border border-fg/20 bg-white">
             {activities.map((a) => (
               <li key={a.id} className="flex items-baseline justify-between gap-3 px-4 py-2 text-base">
                 <span className="min-w-0">{a.name}</span>

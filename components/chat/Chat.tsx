@@ -35,7 +35,6 @@ export function Chat({
   welcomeBack,
   intro,
   ref,
-  startTyping = false,
 }: {
   operators: Operator[];
   initialOperator: string | null;
@@ -43,12 +42,10 @@ export function Chat({
   /** Opening line shown before the first message (not sent to the AI). */
   intro?: string;
   ref?: Ref<ChatHandle>;
-  startTyping?: boolean;
 }) {
   const [operatorId, setOperatorId] = useState<string | null>(initialOperator);
   const [messages, setMessages] = useState<Msg[]>(welcomeBack ? [{ role: "ai", text: welcomeBack }] : intro ? [{ role: "ai", text: intro }] : []);
   const [conversationId, setConversationId] = useState<string | null>(null);
-  const [mode, setMode] = useState<"voice" | "text">(startTyping ? "text" : "voice");
   const [phase, setPhase] = useState<Phase>("idle");
   const [seconds, setSeconds] = useState(0);
   const [transcript, setTranscript] = useState("");
@@ -138,7 +135,6 @@ export function Chat({
   async function startRecording() {
     setNotice(null);
     if (!navigator.mediaDevices?.getUserMedia || typeof MediaRecorder === "undefined") {
-      setMode("text");
       setNotice("Voice isn't supported in this browser. Please type instead.");
       return;
     }
@@ -148,7 +144,6 @@ export function Chat({
       stream = await navigator.mediaDevices.getUserMedia({ audio: true });
     } catch {
       setPhase("idle");
-      setMode("text");
       setNotice("The microphone is blocked. You can allow it in your browser settings, or type instead.");
       return;
     }
@@ -184,7 +179,6 @@ export function Chat({
     try {
       const res = await fetch("/api/voice/stt", { method: "POST", body: form });
       if (res.status === 503) {
-        setMode("text");
         setNotice("Voice isn't available right now. Please type instead.");
         setPhase("idle");
         return;
@@ -203,7 +197,6 @@ export function Chat({
       sttFails.current += 1;
       setPhase("idle");
       if (sttFails.current >= 2) {
-        setMode("text");
         setNotice("I couldn't hear that. Please type your message.");
       } else {
         setNotice("I couldn't hear that. Please try again or type.");
@@ -232,24 +225,24 @@ export function Chat({
   const busy = phase === "sending" || phase === "transcribing" || phase === "asking";
 
   return (
-    <section className="grid gap-6">
+    <section className="grid gap-4">
       <div className="flex flex-wrap items-center justify-between gap-3">
         <div>
-          <h1 className="font-display text-3xl">{operator.name}</h1>
-          <p className="text-lg text-fg/70">{operator.location}</p>
+          <h2 className="text-xl font-semibold">{operator.name}</h2>
+          <p className="text-base text-slate">{operator.location}</p>
         </div>
-        <button type="button" onClick={() => { setOperatorId(null); setMessages([]); setConversationId(null); }} className="min-h-12 rounded-md border-2 border-fg px-4 text-lg hover:bg-mist">
+        <button type="button" onClick={() => { setOperatorId(null); setMessages([]); setConversationId(null); }} className="min-h-11 rounded-lg border border-fg/40 px-3 text-base hover:bg-mist">
           Change operator
         </button>
       </div>
-      <p className="rounded-md bg-mist px-4 py-3 text-lg">This is a demo with sample data. No real payments.</p>
+      <p className="text-sm text-slate">Demo with sample data. No real payments.</p>
 
-      <ol className="grid gap-4" aria-live="polite">
-        {messages.length === 0 && <li className="text-xl text-fg/80">{intro ?? "Ask about an activity, a date, prices, or age and weight rules."}</li>}
+      <ol className="grid gap-3" aria-live="polite">
+        {messages.length === 0 && <li className="text-lg text-slate">{intro ?? "Ask about an activity, a date, prices, or age and weight rules."}</li>}
         {messages.map((m, i) => (
           <li key={i} className={m.role === "customer" ? "justify-self-end" : "justify-self-start"}>
-            <div className={`max-w-[38rem] rounded-2xl border-2 px-5 py-4 ${m.role === "customer" ? "border-fg bg-fg text-bg" : "border-fg bg-white"}`}>
-              <p className={m.role === "ai" ? "text-2xl leading-snug" : "text-xl"}>{m.text}</p>
+            <div className={`max-w-[36rem] rounded-2xl px-4 py-3 ${m.role === "customer" ? "bg-fg text-bg" : "border border-fg/20 bg-white"}`}>
+              <p className="text-lg leading-relaxed">{m.text}</p>
               {m.role === "ai" && m.ticket && TICKET_NOTE[m.ticket.status] && (
                 <p className="mt-2 text-lg font-semibold">
                   {m.ticket.status === "needs_human" ? "📞 " : "⏳ "}
@@ -260,14 +253,14 @@ export function Chat({
                 </p>
               )}
               {m.role === "ai" && (
-                <button type="button" onClick={() => play(i, m)} disabled={playing !== null} className="mt-3 min-h-11 rounded-md border-2 border-fg px-4 text-lg hover:bg-mist disabled:opacity-50">
-                  {playing === i ? "Playing…" : "🔊 Play reply"}
+                <button type="button" onClick={() => play(i, m)} disabled={playing !== null} className="mt-2 min-h-11 rounded-lg px-2 text-base text-slate underline hover:text-fg disabled:opacity-50">
+                  {playing === i ? "Playing…" : "Listen"}
                 </button>
               )}
             </div>
           </li>
         ))}
-        {phase === "sending" && <li className="text-xl text-fg/70">Thinking…</li>}
+        {phase === "sending" && <li className="text-base text-slate">Thinking…</li>}
       </ol>
       <div ref={endRef} />
 
@@ -280,7 +273,7 @@ export function Chat({
       {chips && phase === "idle" && (
         <div className="flex flex-wrap gap-3">
           {CHIPS.map((c) => (
-            <button key={c.label} type="button" onClick={() => send(c.text, "text")} className="min-h-12 rounded-full border-2 border-fg bg-white px-5 text-lg hover:bg-mist">
+            <button key={c.label} type="button" onClick={() => send(c.text, "text")} className="min-h-11 rounded-full border border-fg/40 bg-white px-4 text-base hover:border-fg">
               {c.label}
             </button>
           ))}
@@ -288,44 +281,19 @@ export function Chat({
       )}
 
       {phase === "confirm" ? (
-        <div className="grid gap-3 rounded-xl border-2 border-fg bg-white p-5">
-          <label className="grid gap-2 text-lg font-semibold">
+        <div className="grid gap-3 rounded-xl border-2 border-fg bg-white p-4">
+          <label className="grid gap-2 text-base font-semibold">
             Did I hear you right?
-            <textarea value={transcript} onChange={(e) => setTranscript(e.target.value)} maxLength={1000} rows={2} className="rounded-md border-2 border-fg p-3 text-xl font-normal" />
+            <textarea value={transcript} onChange={(e) => setTranscript(e.target.value)} maxLength={1000} rows={2} className="rounded-lg border-2 border-fg/40 p-3 text-lg font-normal" />
           </label>
-          <div className="flex flex-wrap gap-3">
-            <button type="button" onClick={() => send(transcript, "voice")} className="min-h-14 rounded-lg bg-fg px-6 text-xl font-semibold text-bg">
+          <div className="flex flex-wrap gap-2">
+            <button type="button" onClick={() => send(transcript, "voice")} className="min-h-12 rounded-lg bg-fg px-5 text-lg font-semibold text-bg">
               Send
             </button>
-            <button type="button" onClick={() => { setTranscript(""); void startRecording(); }} className="min-h-14 rounded-lg border-2 border-fg px-6 text-xl">
-              That&apos;s wrong, record again
+            <button type="button" onClick={() => { setTranscript(""); void startRecording(); }} className="min-h-12 rounded-lg border-2 border-fg px-5 text-lg">
+              Record again
             </button>
           </div>
-        </div>
-      ) : mode === "voice" ? (
-        <div className="grid justify-items-center gap-3">
-          <button
-            type="button"
-            onClick={phase === "recording" ? stopRecording : startRecording}
-            disabled={busy}
-            aria-pressed={phase === "recording"}
-            className={`grid h-40 w-40 place-items-center rounded-full border-4 text-6xl shadow-lg disabled:opacity-50 ${phase === "recording" ? "animate-pulse border-[#8a1c1c] bg-[#dc3c3d] text-white" : "border-fg bg-fg text-bg"}`}
-          >
-            <span aria-hidden="true">{phase === "recording" ? "■" : "🎤"}</span>
-            <span className="sr-only">{phase === "recording" ? "Stop recording" : "Start recording"}</span>
-          </button>
-          <p className="text-xl font-semibold">
-            {phase === "recording"
-              ? `● Recording… ${MAX_SECONDS - seconds}s left. Tap to stop.`
-              : phase === "transcribing"
-                ? "Listening to your message…"
-                : phase === "asking"
-                  ? "Your browser will ask to use the microphone. We only record after you tap, and keep only the text."
-                  : "Tap to talk"}
-          </p>
-          <button type="button" onClick={() => setMode("text")} className="min-h-12 text-lg underline">
-            ⌨ Type instead
-          </button>
         </div>
       ) : (
         <form
@@ -335,34 +303,58 @@ export function Chat({
             setTyped("");
             void send(t, "text");
           }}
-          className="grid gap-3"
+          className="grid gap-2"
         >
-          <label className="sr-only" htmlFor="chat-input">
-            Your message
-          </label>
-          <textarea
-            id="chat-input"
-            value={typed}
-            onChange={(e) => setTyped(e.target.value)}
-            onKeyDown={(e) => {
-              if (e.key === "Enter" && !e.shiftKey) {
-                e.preventDefault();
-                e.currentTarget.form?.requestSubmit();
-              }
-            }}
-            maxLength={1000}
-            rows={2}
-            placeholder="Type your message"
-            className="rounded-xl border-2 border-fg p-4 text-xl"
-          />
-          <div className="flex flex-wrap gap-3">
-            <button type="submit" disabled={busy || !typed.trim()} className="min-h-14 rounded-lg bg-fg px-6 text-xl font-semibold text-bg disabled:opacity-50">
+          <div className="flex items-end gap-2">
+            <label className="sr-only" htmlFor="chat-input">
+              Your message
+            </label>
+            <textarea
+              id="chat-input"
+              value={typed}
+              onChange={(e) => setTyped(e.target.value)}
+              onKeyDown={(e) => {
+                if (e.key === "Enter" && !e.shiftKey) {
+                  e.preventDefault();
+                  e.currentTarget.form?.requestSubmit();
+                }
+              }}
+              maxLength={1000}
+              rows={1}
+              disabled={phase === "recording"}
+              placeholder={phase === "recording" ? "Listening…" : "Type a message"}
+              className="min-h-14 min-w-0 flex-1 resize-none rounded-xl border-2 border-fg/40 bg-white px-4 py-3 text-lg focus:border-fg"
+            />
+            <button
+              type="button"
+              onClick={phase === "recording" ? stopRecording : startRecording}
+              disabled={busy}
+              aria-pressed={phase === "recording"}
+              aria-label={phase === "recording" ? "Stop recording" : "Speak your message"}
+              className={`grid size-14 shrink-0 place-items-center rounded-xl border-2 border-fg disabled:opacity-50 ${phase === "recording" ? "animate-mic bg-red text-white" : "bg-white text-fg hover:bg-mist"}`}
+            >
+              {phase === "recording" ? (
+                <span className="block size-5 rounded-sm bg-white" aria-hidden="true" />
+              ) : (
+                <svg viewBox="0 0 24 24" className="size-7" fill="none" stroke="currentColor" strokeWidth={2} aria-hidden="true">
+                  <rect x="9" y="3" width="6" height="11" rx="3" />
+                  <path d="M5 11a7 7 0 0 0 14 0M12 18v3" strokeLinecap="round" />
+                </svg>
+              )}
+            </button>
+            <button type="submit" disabled={busy || phase === "recording" || !typed.trim()} className="min-h-14 shrink-0 rounded-xl bg-fg px-5 text-lg font-semibold text-bg disabled:opacity-40">
               Send
             </button>
-            <button type="button" onClick={() => setMode("voice")} className="min-h-14 rounded-lg border-2 border-fg px-6 text-xl">
-              🎤 Talk instead
-            </button>
           </div>
+          <p className="min-h-6 text-base text-slate" aria-live="polite">
+            {phase === "recording"
+              ? `Recording… ${MAX_SECONDS - seconds}s left. Tap the square to stop.`
+              : phase === "transcribing"
+                ? "Turning your voice into text…"
+                : phase === "asking"
+                  ? "Allow the microphone. We only keep the text, never the audio."
+                  : "Type, or tap the mic and speak in English, Hindi or Hinglish."}
+          </p>
         </form>
       )}
     </section>
