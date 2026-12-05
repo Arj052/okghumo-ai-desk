@@ -18,6 +18,17 @@ npm run dev           # http://localhost:3110
 
 The server lists any missing environment variable at startup, with where to get it (`lib/env.ts`).
 
+### Sign in with Google (local)
+
+The local stack reads the Google OAuth client from `supabase/.env` (git ignores it):
+
+```bash
+SUPABASE_AUTH_EXTERNAL_GOOGLE_CLIENT_ID=   # Google Cloud project "okghumo" > Google Auth Platform > Clients > "OkGhumo AI Desk (Supabase)"
+SUPABASE_AUTH_EXTERNAL_GOOGLE_SECRET=      # same client; never commit it
+```
+
+Restart with `supabase stop && supabase start` after changing it. The Google app is in Testing mode, so only the team's five test users can sign in.
+
 ## Checks
 
 ```bash

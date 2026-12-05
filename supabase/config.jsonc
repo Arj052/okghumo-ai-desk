@@ -190,7 +190,7 @@
     // The public URL that Auth serves on. Defaults to the API external URL with `/auth/v1` appended.
     // "external_url": "",
     // A list of *exact* URLs that auth providers are permitted to redirect to post authentication.
-    "additional_redirect_urls": ["http://localhost:3110/auth/callback"],
+    "additional_redirect_urls": ["http://localhost:3110/**"],
     // How long tokens are valid for, in seconds. Defaults to 3600 (1 hour), maximum 604,800 (1 week).
     "jwt_expiry": 3600,
     // JWT issuer URL. If not set, defaults to auth.external_url.
@@ -392,6 +392,17 @@
         // If enabled, the nonce check will be skipped. Required for local sign in with Google auth.
         "skip_nonce_check": false,
         // If enabled, it will allow the user to successfully authenticate when the provider does not return an email address.
+        "email_optional": false
+      },
+      // Sign in with Google (milestone 2). Values come from supabase/.env, which git ignores.
+      // Google Cloud project "okghumo", OAuth client "OkGhumo AI Desk (Supabase)".
+      "google": {
+        "enabled": true,
+        "client_id": "env(SUPABASE_AUTH_EXTERNAL_GOOGLE_CLIENT_ID)",
+        "secret": "env(SUPABASE_AUTH_EXTERNAL_GOOGLE_SECRET)",
+        "redirect_uri": "http://127.0.0.1:54421/auth/v1/callback",
+        // The redirect (OAuth) flow checks the nonce; only ID-token sign-in would need this on.
+        "skip_nonce_check": false,
         "email_optional": false
       }
     },

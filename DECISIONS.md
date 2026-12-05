@@ -24,6 +24,7 @@ Choices made while building, for the team to confirm or change:
 | Seat holds | Not seeded. t_001 says "slot held" but the data gives no slot or seat count, so nothing was invented. | open question 21 |
 | Re-running the seed | Upserts on stable keys. It resets seeded rows (slot seat counts, the 20 demo tickets) to the file's values, and leaves rows created by the app alone. | `scripts/seed.ts` |
 | Profile role | A signed-in user can set their own role and pick any seeded operator. This is the dev shortcut from brief 7.2, marked `TODO(prod)`. | migration `core_schema` |
+| Google sign-in setup | Google Cloud project `okghumo`, app "OkGhumo AI Desk", External, Testing mode with the 5 team emails as test users; scopes email, profile, openid. One web client serves both the hosted project (`ashxjcgxtkdrzmggalkh`, Singapore) and the local stack. Allowed redirects: `http://localhost:3110/**`. Production domain not added yet. | `supabase/config.jsonc`, `supabase/.env` (not committed) |
 | Operators writing directly | Operators may update their own tickets and add `operator` events to them. AI and system events, slots, holds and memory are written by the server only. | migration `row_level_security` |
 
 ## Where the build departs from the Draftly brief, and why
