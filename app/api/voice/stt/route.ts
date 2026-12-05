@@ -1,0 +1,42 @@
+import { NextResponse } from "next/server";
+import { config } from "@/lib/config";
+
+/**
+ * Speech to text (brief 7.5 "Voice"): Sarvam saaras:v4, codemix mode. Q11: transcripts only,
+ * the audio is passed through and never stored.
+ */
+
+const MAX_BYTES = 5 * 1024 * 1024;
+const TYPES = /^audio\/(webm|ogg|mp4|mpeg|wav|x-wav|aac)/;
+
+export async function POST(request: Request) {
+  const key = process.env.SARVAM_API_KEY;
+  if (!key) return NextResponse.json({ error: "voice_unavailable" }, { status: 503 });
+
+  const form = await request.formData().catch(() => null);
+  const file = form?.get("file");
+  if (!(file instanceof Blob) || file.size === 0) return NextResponse.json({ error: "no_audio" }, { status: 400 });
+  if (file.size > MAX_BYTES || !TYPES.test(file.type)) return NextResponse.json({ error: "bad_audio" }, { status: 400 });
+
+  const body = new FormData();
+  body.append("file", file, "speech.webm");
+  body.append("model", config.sarvam.sttModel);
+  body.append("mode", config.sarvam.sttMode);
+  body.append("language_code", "unknown");
+
+  try {
+    const res = await fetch(`${config.sarvam.baseUrl}/speech-to-text`, {
+      method: "POST",
+      headers: { "api-subscription-key": key },
+      body,
+      signal: AbortSignal.timeout(config.ai.timeoutMs),
+    });
+    if (!res.ok) return NextResponse.json({ error: "stt_failed" }, { status: 502 });
+    const data = (await res.json()) as { transcript?: string; language_code?: string | null };
+    const transcript = (data.transcript ?? "").trim();
+    if (!transcript) return NextResponse.json({ error: "empty" }, { status: 422 });
+    return NextResponse.json({ transcript, language_code: data.language_code ?? null });
+  } catch {
+    return NextResponse.json({ error: "stt_failed" }, { status: 502 });
+  }
+}

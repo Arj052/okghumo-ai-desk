@@ -65,3 +65,16 @@ export const templates: Record<TemplateKey, Record<Lang, string>> = {
 export function t(key: TemplateKey, lang: Lang): string {
   return templates[key][lang] ?? templates[key].en;
 }
+
+/**
+ * Returning customer (brief 7.5 "Memory"): greet with what we remember and ask before reusing it.
+ * DRAFT wording. Only booking facts from memory, never anything else.
+ */
+export function welcomeBack(lang: Lang, f: { activity: string | null; date: string | null; people: number | null }): string {
+  const parts = [f.activity, f.date, f.people ? `${f.people}` : null];
+  if (!parts.some(Boolean)) return t("small_talk", lang);
+  const what = [f.activity, f.date && `${f.date}`, f.people && (lang === "hi" ? `${f.people} लोग` : lang === "hinglish" ? `${f.people} log` : `${f.people} people`)].filter(Boolean).join(", ");
+  if (lang === "hi") return `फिर से स्वागत है! पिछली बार: ${what}। क्या यही प्लान है?`;
+  if (lang === "hinglish") return `Welcome back! Pichhli baar: ${what}. Kya yahi plan hai?`;
+  return `Welcome back! Last time: ${what}. Is that still the plan?`;
+}
