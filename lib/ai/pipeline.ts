@@ -192,7 +192,8 @@ export async function runTurn(deps: TurnDeps, input: TurnInput): Promise<TurnRes
   if (reply) {
     const verdict = validateReply({ reply, facts: plan.facts, customerText: text, hasConfirmedHold });
     if (!verdict.ok) {
-      deps.log?.("validator_blocked", { reason: verdict.reason, detail: verdict.detail });
+      // Reason only: the detail can quote customer text.
+      deps.log?.("validator_blocked", { reason: verdict.reason });
       if (ticket) await store.insertTicketEvents([{ ticket_id: ticket.id, actor: "system", event: "validator_blocked", detail: { reason: verdict.reason } }]);
       reply = null;
       if (!ticket) ticket = await saveTicket({ type: "enquiry", status: "pending_operator", summary: `${activity ? `${activity.name}. ` : ""}The assistant's answer was held back. Customer said: "${text.slice(0, 200)}"`, amount_at_stake_inr: 0, promise: "The operator will reply" });
