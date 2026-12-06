@@ -1,6 +1,7 @@
 "use client";
 
 import { HeroVideo } from "@/components/ui/HeroVideo";
+import { ACTIVITY_PHOTOS } from "@/lib/landing/photos";
 import { useEffect, useMemo, useRef, useState } from "react";
 import type { Departure, DeskActivity, DeskRequest } from "@/lib/desk";
 import { CustomerChat } from "./CustomerChat";
@@ -29,7 +30,26 @@ const CATEGORY_IMG: Record<string, string> = {
   snow: IMG("trip-svalbard"),
   trek: IMG("k1-summit-rings"),
 };
-const imgFor = (a: DeskActivity) => CATEGORY_IMG[a.category] ?? REGION_IMG[a.operatorId] ?? IMG("ridge-banner");
+const imgFor = (a: DeskActivity) => ACTIVITY_PHOTOS[a.id]?.src ?? CATEGORY_IMG[a.category] ?? REGION_IMG[a.operatorId] ?? IMG("ridge-banner");
+/** Lead photo for each region: its signature activity (real photo from that place). */
+const REGION_LEAD: Record<string, string> = { op_ganga: "rafting_9km", op_himalaya: "paragliding_bir", op_coast: "scuba_andaman", op_thar: "camel_safari" };
+
+/** Photo credit, required by the free licences (author, licence, link to the source page). */
+function Credit({ id, className = "" }: { id: string; className?: string }) {
+  const p = ACTIVITY_PHOTOS[id];
+  if (!p) return null;
+  return (
+    <a href={p.page} target="_blank" rel="noopener noreferrer" className={`absolute bottom-2 right-2 z-10 max-w-[85%] truncate rounded bg-black/55 px-1.5 py-0.5 text-[10px] leading-tight text-white/90 hover:bg-black/75 ${className}`}>
+      Photo: {p.author} · {p.license} · Wikimedia Commons
+    </a>
+  );
+}
+
+function Thumb({ id }: { id: string }) {
+  const p = ACTIVITY_PHOTOS[id];
+  // eslint-disable-next-line @next/next/no-img-element -- remote Commons thumbnail
+  return p ? <img src={p.src} alt="" width={56} height={56} loading="lazy" decoding="async" className="size-14 shrink-0 rounded-[4px] object-cover" /> : null;
+}
 const rs = (n: number) => `₹${n.toLocaleString("en-IN")}`;
 const unitLabel = (u: string | null) => (u === "per_person" ? "per person" : u ? u.replace(/_/g, " ") : "");
 
@@ -190,7 +210,8 @@ export function CustomerHome({
               <li key={a.id} data-reveal className="okg-reveal" style={{ transitionDelay: `${i * 70}ms` }}>
                 <article className="group flex h-full flex-col overflow-hidden rounded-[6px] border border-[var(--ink)]/12 bg-[var(--paper)] transition-transform duration-300 hover:-translate-y-1">
                   <div className="relative aspect-[4/3] overflow-hidden">
-                    <img src={imgFor(a)} alt="" width={1920} height={1440} loading="lazy" className="h-full w-full object-cover transition-transform duration-700 group-hover:scale-105" />
+                    <img src={imgFor(a)} alt={a.name} width={1280} height={960} loading="lazy" decoding="async" className="h-full w-full object-cover transition-transform duration-700 group-hover:scale-105" />
+                    <Credit id={a.id} />
                     <span className="absolute left-3 top-3 rounded-full bg-[var(--paper)] px-2.5 py-1 font-[family-name:var(--f-mono)] text-[11px] uppercase tracking-wider">{a.location.split(",")[0]}</span>
                   </div>
                   <div className="flex flex-1 flex-col p-5">
@@ -291,7 +312,9 @@ export function CustomerHome({
                     const full = d.seatsLeft === 0;
                     return (
                       <tr key={d.id} className="grid grid-cols-2 gap-1 border-t border-[var(--ink)]/10 px-5 py-4 transition-colors hover:bg-[var(--paper2)]/60 sm:table-row sm:px-0">
-                        <td className="col-span-2 font-semibold sm:px-5 sm:py-4">{d.activity}</td>
+                        <td className="col-span-2 font-semibold sm:px-5 sm:py-3">
+                          <span className="flex items-center gap-3"><Thumb id={d.activityId} />{d.activity}</span>
+                        </td>
                         <td className="font-[family-name:var(--f-mono)] sm:px-5">{d.date} · {d.time}</td>
                         <td className="text-right sm:px-5 sm:text-left">{d.price ? `${rs(d.price)} ${d.unit === "per_person" ? "pp" : ""}` : d.price === 0 ? "Free" : "On request"}</td>
                         <td className="sm:px-5">
@@ -330,7 +353,8 @@ export function CustomerHome({
           </div>
           <div className="mt-8 grid gap-6 lg:grid-cols-[5fr_7fr]" role="tabpanel">
             <div key={region} className="okg-swap relative min-h-72 overflow-hidden rounded-[6px]">
-              <img src={REGION_IMG[region] ?? IMG("ridge-banner")} alt="" width={1920} height={1280} loading="lazy" className="absolute inset-0 h-full w-full object-cover" />
+              <img src={ACTIVITY_PHOTOS[REGION_LEAD[region]]?.src ?? REGION_IMG[region] ?? IMG("ridge-banner")} alt="" width={1280} height={853} loading="lazy" decoding="async" className="absolute inset-0 h-full w-full object-cover" />
+              <Credit id={REGION_LEAD[region]} className="top-2 bottom-auto" />
               <div className="absolute inset-x-0 bottom-0 bg-gradient-to-t from-[#1B1F23]/85 to-transparent p-6 text-[var(--paper)]">
                 <p className="font-[family-name:var(--f-mono)] text-xs uppercase tracking-wider opacity-80">{operators.find((o) => o.id === region)?.name}</p>
                 <p className="font-[family-name:var(--f-display)] text-3xl font-bold">{operators.find((o) => o.id === region)?.location}</p>
@@ -339,9 +363,12 @@ export function CustomerHome({
             <ul key={`${region}-list`} className="okg-swap grid content-start gap-2">
               {regionActivities.map((a) => (
                 <li key={a.id} className="flex flex-wrap items-center justify-between gap-3 rounded-[6px] border border-[var(--ink)]/12 bg-[var(--paper)] p-4">
-                  <div>
+                  <div className="flex items-center gap-3">
+                    <Thumb id={a.id} />
+                    <div>
                     <p className="font-semibold">{a.name}</p>
                     <p className="font-[family-name:var(--f-mono)] text-xs text-[var(--ink)]/60">{a.rule ?? a.category}</p>
+                    </div>
                   </div>
                   <div className="flex items-center gap-3">
                     <span className="font-[family-name:var(--f-display)] text-lg font-bold">{a.price == null ? "On request" : a.price === 0 ? "Free" : rs(a.price)}</span>
