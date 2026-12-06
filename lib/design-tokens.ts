@@ -1,22 +1,25 @@
 /**
- * Design tokens from the Draftly SKERRY preset (draftly/preset-prompt.md, section 4).
- * Mirrors the CSS custom properties in app/globals.css. Use the CSS tokens in components;
- * use this file where a value is needed in JavaScript (charts, canvas, meta tags).
+ * Design tokens for OkGhumo AI Desk.
+ * Matches the crisp white, warm coral-red (#E85342), charcoal (#18181B), and slate (#64748B) palette.
+ * Mirrors the CSS custom properties in app/globals.css.
  */
 export const colors = {
-  bg: "#F3F1EC",
-  fg: "#0F2A33",
-  teal: "#1F4E5A",
-  mist: "#E7E8E2",
-  slate: "#4B5560",
-  moss: "#5F7A4A",
-  red: "#C93A22",
-  accent: "#C93A22",
+  bg: "#FFFFFF",
+  bgSoft: "#FFF8F6",
+  fg: "#18181B",
+  teal: "#334155",
+  mist: "#F8FAFC",
+  slate: "#64748B",
+  moss: "#10B981",
+  red: "#E85342",
+  accent: "#E85342",
+  border: "#E2E8F0",
+  roseBorder: "#F6D5D1",
 } as const;
 
 export const fonts = {
-  display: "'Newsreader', 'Times New Roman', serif",
-  text: "'Inter Tight', 'Inter', system-ui, sans-serif",
+  display: "'Plus Jakarta Sans', 'Inter', system-ui, sans-serif",
+  text: "'Inter', system-ui, sans-serif",
   mono: "'IBM Plex Mono', ui-monospace, monospace",
 } as const;
 

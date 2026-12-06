@@ -43,10 +43,10 @@ export function Handles() {
             return (
               <li
                 key={card.activityId}
-                className="reveal group flex flex-col border border-fg/10 bg-bg p-3 transition-shadow duration-300 hover:shadow-[0_20px_50px_-30px_rgb(15_42_51/0.5)]"
+                className="reveal group flex flex-col overflow-hidden rounded-2xl border border-border bg-white p-3 shadow-xs transition-all duration-300 hover:-translate-y-0.5 hover:border-rose-border hover:shadow-lg"
                 style={{ ["--delay" as string]: `${i * 60}ms` }}
               >
-                <div className="relative aspect-[4/5] overflow-hidden bg-teal">
+                <div className="relative aspect-[4/5] overflow-hidden rounded-xl bg-mist">
                   {/* eslint-disable-next-line @next/next/no-img-element */}
                   <img
                     src={card.image}
@@ -58,14 +58,14 @@ export function Handles() {
                     className="size-full object-cover transition-transform duration-700 ease-out group-hover:scale-[1.04]"
                   />
                   <p
-                    className={`label absolute left-3 top-3 flex items-center gap-2 px-2 py-1 ${
-                      byAi ? "bg-bg text-fg" : "bg-red text-bg"
+                    className={`label absolute left-3 top-3 flex items-center gap-2 rounded-full px-2.5 py-1 ${
+                      byAi ? "bg-white/95 text-fg shadow-xs" : "bg-red text-white shadow-xs"
                     }`}
                   >
-                    <span aria-hidden="true" className={`size-1.5 rounded-full ${byAi ? "bg-moss" : "bg-bg"}`} />
+                    <span aria-hidden="true" className={`size-1.5 rounded-full ${byAi ? "bg-emerald-500" : "bg-white"}`} />
                     {byAi ? handles.answered : handles.sentToYou}
                   </p>
-                  <p className="label absolute right-3 top-3 bg-fg/70 px-2 py-1 text-bg">{card.tag}</p>
+                  <p className="label absolute right-3 top-3 rounded-full bg-fg/75 px-2.5 py-1 text-white backdrop-blur-xs">{card.tag}</p>
                 </div>
 
                 <div className="flex flex-1 flex-col px-2 pb-2 pt-5">
@@ -119,7 +119,7 @@ export function Handles() {
 
 export function Promises() {
   return (
-    <section aria-labelledby="promises-title" className="bg-mist py-24 md:py-36">
+    <section aria-labelledby="promises-title" className="bg-bg-soft py-24 md:py-36">
       <div className={wrap}>
         <SectionHead
           id="promises-title"

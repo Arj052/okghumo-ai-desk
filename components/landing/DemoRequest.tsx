@@ -42,7 +42,7 @@ export function DemoRequest({ operators, days }: Props) {
 
   const field = "flex flex-col gap-1 px-4 py-3 md:px-5";
   const select =
-    "w-full min-h-11 appearance-none bg-transparent pr-6 font-display text-lg text-fg focus:outline-none md:text-xl";
+    "w-full min-h-11 appearance-none bg-transparent pr-6 font-display text-base font-semibold text-fg focus:outline-none md:text-lg";
 
   return (
     <form
@@ -50,19 +50,19 @@ export function DemoRequest({ operators, days }: Props) {
       aria-label={c.title}
       onSubmit={onSubmit}
       noValidate
-      className="reveal w-full max-w-4xl bg-bg text-fg shadow-[0_24px_60px_-30px_rgb(15_42_51/0.6)]"
+      className="reveal w-full overflow-hidden rounded-2xl border border-rose-border bg-white text-fg shadow-[0_12px_40px_-16px_rgba(24,24,27,0.1)]"
       style={{ ["--delay" as string]: "200ms" }}
     >
-      <div className="flex items-center justify-between gap-3 border-b border-fg/10 px-4 py-2 md:px-5">
+      <div className="flex items-center justify-between gap-3 border-b border-border bg-bg-soft px-4 py-2.5 md:px-5">
         <p className="label text-fg">
-          {c.caption}
+          <span className="font-semibold text-red">{c.caption}</span>
           <span className="ml-3 text-slate">{c.title}</span>
         </p>
-        <p className="label hidden text-slate sm:block">No. OK–1205</p>
+        <p className="label hidden text-slate sm:block">Instant AI Slot Check</p>
       </div>
 
       <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-[1.3fr_1fr_auto_auto]">
-        <label className={`${field} border-b border-fg/10 md:border-b-0 md:border-r`}>
+        <label className={`${field} border-b border-border md:border-b-0 md:border-r`}>
           <span className="label text-slate">
             <span className="text-red">01</span> {c.operatorLabel}
           </span>
@@ -90,7 +90,7 @@ export function DemoRequest({ operators, days }: Props) {
           </span>
         </label>
 
-        <label className={`${field} border-b border-fg/10 sm:border-l md:border-b-0 md:border-l-0 md:border-r`}>
+        <label className={`${field} border-b border-border sm:border-l md:border-b-0 md:border-l-0 md:border-r`}>
           <span className="label text-slate">
             <span className="text-red">02</span> {c.whenLabel}
           </span>

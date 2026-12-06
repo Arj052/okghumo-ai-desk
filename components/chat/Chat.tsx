@@ -87,9 +87,9 @@ export function Chat({
         <ul className="grid gap-3 sm:grid-cols-2">
           {operators.map((o) => (
             <li key={o.id}>
-              <button type="button" onClick={() => setOperatorId(o.id)} className="w-full rounded-xl border-2 border-fg bg-white p-5 text-left hover:bg-mist">
-                <span className="block text-xl font-semibold">{o.name}</span>
-                <span className="text-lg text-fg/70">{o.location}</span>
+              <button type="button" onClick={() => setOperatorId(o.id)} className="w-full rounded-2xl border border-border bg-white p-5 text-left shadow-xs transition-all hover:-translate-y-0.5 hover:border-rose-border hover:bg-rose-soft/40">
+                <span className="block font-display text-lg font-bold text-fg">{o.name}</span>
+                <span className="text-sm text-slate">{o.location}</span>
               </button>
             </li>
           ))}
@@ -228,52 +228,52 @@ export function Chat({
     <section className="grid gap-4">
       <div className="flex flex-wrap items-center justify-between gap-3">
         <div>
-          <h2 className="text-xl font-semibold">{operator.name}</h2>
-          <p className="text-base text-slate">{operator.location}</p>
+          <h2 className="font-display text-lg font-bold text-fg">{operator.name}</h2>
+          <p className="text-sm text-slate">{operator.location}</p>
         </div>
-        <button type="button" onClick={() => { setOperatorId(null); setMessages([]); setConversationId(null); }} className="min-h-11 rounded-lg border border-fg/40 px-3 text-base hover:bg-mist">
+        <button type="button" onClick={() => { setOperatorId(null); setMessages([]); setConversationId(null); }} className="min-h-9 rounded-full border border-border bg-white px-3.5 text-sm font-medium text-fg transition-colors hover:bg-mist">
           Change operator
         </button>
       </div>
-      <p className="text-sm text-slate">Demo with sample data. No real payments.</p>
+      <p className="text-xs text-slate">Demo with sample data. No real payments.</p>
 
       <ol className="grid gap-3" aria-live="polite">
-        {messages.length === 0 && <li className="text-lg text-slate">{intro ?? "Ask about an activity, a date, prices, or age and weight rules."}</li>}
+        {messages.length === 0 && <li className="text-base text-slate">{intro ?? "Ask about an activity, a date, prices, or age and weight rules."}</li>}
         {messages.map((m, i) => (
           <li key={i} className={m.role === "customer" ? "justify-self-end" : "justify-self-start"}>
-            <div className={`max-w-[36rem] rounded-2xl px-4 py-3 ${m.role === "customer" ? "bg-fg text-bg" : "border border-fg/20 bg-white"}`}>
-              <p className="text-lg leading-relaxed">{m.text}</p>
+            <div className={`max-w-[36rem] rounded-2xl px-4 py-3 ${m.role === "customer" ? "bg-red text-white shadow-xs" : "border border-border bg-mist/60 text-fg"}`}>
+              <p className="text-base leading-relaxed">{m.text}</p>
               {m.role === "ai" && m.ticket && TICKET_NOTE[m.ticket.status] && (
-                <p className="mt-2 text-lg font-semibold">
+                <p className="mt-2 text-sm font-semibold text-fg">
                   {m.ticket.status === "needs_human" ? "📞 " : "⏳ "}
                   {TICKET_NOTE[m.ticket.status]}{" "}
-                  <Link href="/customer/tickets" className="underline">
+                  <Link href="/customer/tickets" className="text-red underline">
                     My requests
                   </Link>
                 </p>
               )}
               {m.role === "ai" && (
-                <button type="button" onClick={() => play(i, m)} disabled={playing !== null} className="mt-2 min-h-11 rounded-lg px-2 text-base text-slate underline hover:text-fg disabled:opacity-50">
+                <button type="button" onClick={() => play(i, m)} disabled={playing !== null} className="mt-2 min-h-8 rounded-lg px-1.5 text-xs font-medium text-slate underline hover:text-fg disabled:opacity-50">
                   {playing === i ? "Playing…" : "Listen"}
                 </button>
               )}
             </div>
           </li>
         ))}
-        {phase === "sending" && <li className="text-base text-slate">Thinking…</li>}
+        {phase === "sending" && <li className="text-sm text-slate">Thinking…</li>}
       </ol>
       <div ref={endRef} />
 
       {notice && (
-        <p role="alert" className="rounded-md border-2 border-[#dc3c3d] bg-[#fde8e8] px-4 py-3 text-lg font-semibold text-[#8a1c1c]">
+        <p role="alert" className="rounded-xl border border-rose-border bg-rose-soft px-4 py-3 text-sm font-semibold text-red">
           {notice}
         </p>
       )}
 
       {chips && phase === "idle" && (
-        <div className="flex flex-wrap gap-3">
+        <div className="flex flex-wrap gap-2">
           {CHIPS.map((c) => (
-            <button key={c.label} type="button" onClick={() => send(c.text, "text")} className="min-h-11 rounded-full border border-fg/40 bg-white px-4 text-base hover:border-fg">
+            <button key={c.label} type="button" onClick={() => send(c.text, "text")} className="min-h-9 rounded-full border border-border bg-white px-3.5 text-sm font-medium text-fg transition-colors hover:border-rose-border hover:bg-rose-soft hover:text-red">
               {c.label}
             </button>
           ))}
@@ -281,16 +281,16 @@ export function Chat({
       )}
 
       {phase === "confirm" ? (
-        <div className="grid gap-3 rounded-xl border-2 border-fg bg-white p-4">
-          <label className="grid gap-2 text-base font-semibold">
+        <div className="grid gap-3 rounded-2xl border border-border bg-white p-4 shadow-xs">
+          <label className="grid gap-2 text-sm font-semibold text-fg">
             Did I hear you right?
-            <textarea value={transcript} onChange={(e) => setTranscript(e.target.value)} maxLength={1000} rows={2} className="rounded-lg border-2 border-fg/40 p-3 text-lg font-normal" />
+            <textarea value={transcript} onChange={(e) => setTranscript(e.target.value)} maxLength={1000} rows={2} className="rounded-xl border border-border p-3 text-base font-normal outline-none focus:border-red" />
           </label>
           <div className="flex flex-wrap gap-2">
-            <button type="button" onClick={() => send(transcript, "voice")} className="min-h-12 rounded-lg bg-fg px-5 text-lg font-semibold text-bg">
+            <button type="button" onClick={() => send(transcript, "voice")} className="min-h-10 rounded-full bg-red px-5 text-sm font-semibold text-white shadow-xs">
               Send
             </button>
-            <button type="button" onClick={() => { setTranscript(""); void startRecording(); }} className="min-h-12 rounded-lg border-2 border-fg px-5 text-lg">
+            <button type="button" onClick={() => { setTranscript(""); void startRecording(); }} className="min-h-10 rounded-full border border-border px-5 text-sm font-medium">
               Record again
             </button>
           </div>
@@ -323,7 +323,7 @@ export function Chat({
               rows={1}
               disabled={phase === "recording"}
               placeholder={phase === "recording" ? "Listening…" : "Type a message"}
-              className="min-h-14 min-w-0 flex-1 resize-none rounded-xl border-2 border-fg/40 bg-white px-4 py-3 text-lg focus:border-fg"
+              className="min-h-12 min-w-0 flex-1 resize-none rounded-xl border border-border bg-white px-4 py-3 text-base outline-none focus:border-red focus:ring-2 focus:ring-red/15"
             />
             <button
               type="button"
@@ -331,22 +331,22 @@ export function Chat({
               disabled={busy}
               aria-pressed={phase === "recording"}
               aria-label={phase === "recording" ? "Stop recording" : "Speak your message"}
-              className={`grid size-14 shrink-0 place-items-center rounded-xl border-2 border-fg disabled:opacity-50 ${phase === "recording" ? "animate-mic bg-red text-white" : "bg-white text-fg hover:bg-mist"}`}
+              className={`grid size-12 shrink-0 place-items-center rounded-xl border transition-colors disabled:opacity-50 ${phase === "recording" ? "animate-mic border-red bg-red text-white" : "border-border bg-white text-fg hover:border-rose-border hover:bg-rose-soft hover:text-red"}`}
             >
               {phase === "recording" ? (
-                <span className="block size-5 rounded-sm bg-white" aria-hidden="true" />
+                <span className="block size-4 rounded-sm bg-white" aria-hidden="true" />
               ) : (
-                <svg viewBox="0 0 24 24" className="size-7" fill="none" stroke="currentColor" strokeWidth={2} aria-hidden="true">
+                <svg viewBox="0 0 24 24" className="size-6" fill="none" stroke="currentColor" strokeWidth={2} aria-hidden="true">
                   <rect x="9" y="3" width="6" height="11" rx="3" />
                   <path d="M5 11a7 7 0 0 0 14 0M12 18v3" strokeLinecap="round" />
                 </svg>
               )}
             </button>
-            <button type="submit" disabled={busy || phase === "recording" || !typed.trim()} className="min-h-14 shrink-0 rounded-xl bg-fg px-5 text-lg font-semibold text-bg disabled:opacity-40">
+            <button type="submit" disabled={busy || phase === "recording" || !typed.trim()} className="min-h-12 shrink-0 rounded-xl bg-red px-5 text-base font-semibold text-white shadow-xs transition-all hover:brightness-105 disabled:opacity-40">
               Send
             </button>
           </div>
-          <p className="min-h-6 text-base text-slate" aria-live="polite">
+          <p className="min-h-5 text-xs text-slate" aria-live="polite">
             {phase === "recording"
               ? `Recording… ${MAX_SECONDS - seconds}s left. Tap the square to stop.`
               : phase === "transcribing"

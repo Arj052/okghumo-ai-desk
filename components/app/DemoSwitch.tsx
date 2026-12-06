@@ -15,8 +15,8 @@ export function DemoSwitch({ current }: { current: "operator" | "customer" | "ag
         name="view"
         value={view}
         aria-pressed={active}
-        className={`min-h-11 px-4 text-base font-medium ${
-          active ? "bg-fg text-bg" : "bg-white text-fg hover:bg-mist"
+        className={`min-h-9 rounded-full px-3.5 text-sm font-medium transition-colors ${
+          active ? "bg-red text-white shadow-xs" : "text-slate hover:text-fg"
         }`}
       >
         {label}
@@ -27,7 +27,7 @@ export function DemoSwitch({ current }: { current: "operator" | "customer" | "ag
   return (
     <form action={switchView} className="flex items-center gap-2">
       <span className="label hidden text-slate sm:inline">Demo</span>
-      <div role="group" aria-label="Demo: switch view" className="flex overflow-hidden rounded-md border-2 border-fg">
+      <div role="group" aria-label="Demo: switch view" className="flex rounded-full border border-border bg-mist p-0.5">
         {item("operator", "Operator view")}
         {item("customer", "Customer view")}
       </div>

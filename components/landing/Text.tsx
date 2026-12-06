@@ -35,25 +35,25 @@ export function SectionHead({
   const dark = tone === "dark";
   return (
     <div className="reveal">
-      <div className={`mb-6 h-px w-full max-w-sm ${dark ? "bg-bg/20" : "bg-fg/15"}`} />
-      <p className={`label mb-4 ${dark ? "text-bg/70" : "text-slate"}`}>
-        <span className="text-red">{number}</span>
-        <span aria-hidden="true"> | </span>
+      <div className={`mb-5 h-px w-full max-w-xs ${dark ? "bg-white/20" : "bg-rose-border"}`} />
+      <p className={`label mb-3 ${dark ? "text-white/75" : "text-slate"}`}>
+        <span className="font-semibold text-red">{number}</span>
+        <span aria-hidden="true"> · </span>
         {label}
       </p>
-      <h2 id={id} className="font-display text-(length:--text-h2) leading-[1.04] tracking-[-0.015em]">
+      <h2 id={id} className="font-display text-(length:--text-h2) font-extrabold leading-[1.1] tracking-[-0.02em]">
         <T c={line1} />
         {line2 && (
           <>
             {" "}
-            <em className="italic">
+            <span className={dark ? "text-rose-soft" : "text-red"}>
               <T c={line2} />
-            </em>
+            </span>
           </>
         )}
       </h2>
       {intro && (
-        <p className={`mt-5 max-w-xl text-base leading-relaxed ${dark ? "text-bg/80" : "text-slate"}`}>
+        <p className={`mt-4 max-w-xl text-base leading-relaxed ${dark ? "text-white/80" : "text-slate"}`}>
           <T c={intro} />
         </p>
       )}
