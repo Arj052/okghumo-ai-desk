@@ -336,3 +336,24 @@ function publicActivity(a: Activity) {
   void _c;
   return rest;
 }
+
+const GENERIC = new Set(["river", "course", "high", "pass", "the", "and", "with", "tour", "ride", "walk", "experience", "pair", "single", "double"]);
+
+/**
+ * Other activities of the same operator that a long message also names ("rafting … and the bungee"),
+ * so their real price and rules reach the composer instead of "not in our details".
+ */
+export function alsoMentioned(text: string, all: Activity[], main: Activity | null): Activity[] {
+  if (!main) return [];
+  const t = text.toLowerCase();
+  return all
+    .filter((a) => a.operator_id === main.operator_id && a.id !== main.id)
+    .filter((a) =>
+      a.name
+        .toLowerCase()
+        .replace(/\(.*?\)/g, " ")
+        .split(/[^a-z]+/)
+        .some((w) => w.length >= 4 && !GENERIC.has(w) && new RegExp(`\\b${w}\\b`).test(t)),
+    )
+    .slice(0, 3);
+}

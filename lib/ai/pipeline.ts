@@ -5,7 +5,7 @@ import type { Store, TicketRow } from "@/lib/tools/store";
 import { createOrUpdateTicket, requestHold } from "@/lib/tools/tickets";
 import type { Activity } from "@/lib/tools/types";
 import { composeSystem, composeUserPrompt, extract, extractUserPrompt, type ChatModel, type ChatResult } from "./llm";
-import { memoryPatch, planTurn, type TicketPlan } from "./plan";
+import { alsoMentioned, memoryPatch, planTurn, type TicketPlan } from "./plan";
 import { matchSafetyTopics, WEATHER_TOPIC } from "./safetyGate";
 import type { Extraction, Lang } from "./schema";
 import { validateReply } from "./validator";
@@ -71,7 +71,7 @@ function cardFrom(facts: Record<string, unknown> | null): ChatCard | null {
   };
 }
 
-const MAX_INPUT = 1000;
+const MAX_INPUT = 2000;
 
 export async function runTurn(deps: TurnDeps, input: TurnInput): Promise<TurnResult> {
   const { store } = deps;
@@ -187,6 +187,8 @@ export async function runTurn(deps: TurnDeps, input: TurnInput): Promise<TurnRes
   const slots = activity ? await store.slotsForActivity(activity.id) : [];
   const plan = planTurn({ extraction: x, activity, slots, today: deps.today, memory, customerName: input.customerName, operatorActivities: activities });
   await saveMemory(store, conv, x, customerMessageId);
+  const others = alsoMentioned(text, activities, activity);
+  if (others.length) plan.facts.also_asked_about = others.map((o) => ({ name: o.name, price_inr: o.price_inr, price_unit: o.price_unit, rules: o.rules }));
   turnFacts = plan.facts;
 
   if (plan.needsClarification) {
