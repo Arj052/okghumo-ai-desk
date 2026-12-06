@@ -38,7 +38,7 @@ export default function LoginPage({ searchParams }: PageProps<"/login">) {
           {[90, 74, 58, 44, 30, 18].map((r) => <circle key={r} cx="100" cy="100" r={r} />)}
         </svg>
         <div className="okg-hero-in flex items-center justify-between">
-          <a href="/" className="font-[family-name:var(--f-display)] text-xl font-extrabold tracking-tight">OKGHUMO</a>
+          <span className="font-[family-name:var(--f-display)] text-xl font-extrabold tracking-tight">OKGHUMO</span>
           <span className="font-[family-name:var(--f-mono)] text-[11px] tracking-[0.18em]">N 30°05′ · E 078°16′</span>
         </div>
         <div className="okg-hero-in max-w-xl py-10" style={{ animationDelay: "120ms" }}>

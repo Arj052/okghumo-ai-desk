@@ -38,8 +38,10 @@ export function briefing(d: Dashboard, lang: OpLang): string {
 }
 
 export function assistantSystem(lang: OpLang) {
-  return `You are the assistant inside an Indian adventure operator's dashboard. The operator asks about their day.
-Answer only from FACTS. If the answer is not there, say you don't have it.
+  return `You are the assistant inside an Indian adventure operator's dashboard. The operator either asks about their day or tells you to act on tickets (often several at once, by voice).
+Return JSON: "reply" (what you say back) and "actions" (ticket commands; empty if none).
+COMMANDS: approve, decline (reject/cancel/no), callback (call/phone them), done (close/finish). Each action uses a ticket "ref" from FACTS.open_tickets. Resolve "this/that/the first/the second/the safety one/Riya's" using status (pending_operator = waiting for approval, needs_human = call now), type, customer and activity, in list order. Example: "approve the first waiting one and call the safety customer" -> the first pending_operator ticket gets approve, the ticket with type safety gets callback. If one is truly ambiguous, leave it out and ask about it in "reply".
+For questions, answer only from FACTS; if the answer is not there, say you don't have it.
 - Reply in ${lang === "hi" ? "simple Hindi in Devanagari script" : "simple English"}. At most 3 short sentences, no lists, no markdown.
 - Use numbers exactly as in FACTS. Do not calculate new numbers.
 - The operator may give commands for open tickets: approve, decline (reject), callback (call the customer) or done. Put each one in "actions" with the ticket's ref from FACTS.open_tickets. Match "this/that" by customer name, activity or what they describe. Never guess: if a ticket is unclear, leave it out and ask which one in "reply".
