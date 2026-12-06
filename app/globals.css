@@ -231,3 +231,8 @@ body {
   .okg-reveal { opacity: 1; transform: none; transition: none; }
   .okg-hero-in, .okg-swap, .okg-fab, .okg-draw { animation: none !important; transform: none; }
 }
+
+/* Login: slow contour spin */
+@keyframes okg-spin { to { transform: rotate(360deg); } }
+.okg-spin { animation: okg-spin 90s linear infinite; }
+@media (prefers-reduced-motion: reduce) { .okg-spin { animation: none; } }
