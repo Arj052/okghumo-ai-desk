@@ -6,6 +6,7 @@ import { modelFor } from "@/lib/ai/adapters";
 import { runTurn } from "@/lib/ai/pipeline";
 import { currentCustomerId } from "@/lib/chat/customer";
 import { activities, DEMO_TODAY, seedData } from "@/lib/data/seed";
+import { routeOperator } from "@/lib/ai/route";
 import { createAdminClient } from "@/lib/supabase/admin";
 import { SupabaseStore } from "@/lib/tools/supabaseStore";
 
@@ -28,7 +29,8 @@ export async function POST(request: Request) {
   if (Number(request.headers.get("content-length") ?? 0) > MAX_BODY_BYTES) return NextResponse.json({ error: "too_large" }, { status: 413 });
   const parsed = Body.safeParse(await request.json().catch(() => null));
   if (!parsed.success) return NextResponse.json({ error: "bad_request" }, { status: 400 });
-  const input = parsed.data;
+  // India-wide: send the turn to the operator whose activities or places the message names.
+  const input = { ...parsed.data, operator_id: routeOperator(parsed.data.text, parsed.data.operator_id, activities) };
 
   try {
     const customerId = await currentCustomerId(true);
@@ -61,6 +63,7 @@ export async function POST(request: Request) {
 
     return NextResponse.json({
       conversation_id: conversationId,
+      operator_id: input.operator_id,
       reply: result.reply,
       language: result.language,
       show_chips: result.showChips,
