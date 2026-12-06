@@ -18,7 +18,7 @@ const ChooseRole = z.discriminatedUnion("role", [
   z.object({ name: Name, role: z.literal("operator"), operatorId: z.enum(operatorIds), next: z.string().optional() }),
 ]);
 
-/** Sign-up role picker: customer, travel agency or operator. Each opens its own desk. */
+/** Sign-up role picker: customer, travel agency or operator. Customers and agencies share /customer; operators use /operator. */
 export async function chooseRole(formData: FormData) {
   const user = await getCurrentUser();
   if (!user) redirect("/login?next=/welcome");
@@ -90,5 +90,5 @@ export async function setPassword(formData: FormData) {
   const { error } = await supabase.auth.updateUser({ password: parsed.data.password });
   if (error) redirect(`/welcome/password?error=${/weak|pwned|leaked/i.test(error.message) ? "weak" : "save"}`);
   await createAdminClient().from("profiles").update({ password_set: true }).eq("id", user.id);
-  redirect(user.role === "operator" ? "/operator" : user.role === "agency" ? "/agency" : "/customer");
+  redirect(user.role === "operator" ? "/operator" : "/customer");
 }

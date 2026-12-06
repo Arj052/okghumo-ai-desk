@@ -6,7 +6,7 @@ import { NextResponse, type NextRequest } from "next/server";
  * - refreshes the Supabase session cookie once per navigation
  * - every page needs a signed-in user (Google, email or phone); signed-out visitors go to /login
  * - then account setup is forced: name + role (/welcome), then a password (/welcome/password)
- * - each role has its own desk: /customer, /agency, /operator; other desks redirect to your own
+ * - two desks: /customer (customers and travel agencies) and /operator (operators and owners); /agency redirects to /customer
  * API routes check access themselves.
  */
 export async function proxy(request: NextRequest) {
@@ -51,12 +51,12 @@ export async function proxy(request: NextRequest) {
 
   // Each role has its own desk.
   const role = profile!.role as "operator" | "agency" | "customer";
-  const desk = role === "operator" ? "/operator" : role === "agency" ? "/agency" : "/customer";
+  const desk = role === "operator" ? "/operator" : "/customer";
   const isOperatorArea = path === "/operator" || path.startsWith("/operator/");
   const isAgencyArea = path === "/agency" || path.startsWith("/agency/");
   const isCustomerDesk = path === "/customer";
   if (path === "/" || path === "/login" || path.startsWith("/welcome")) return redirectKeepingCookies(request, desk, response);
-  if ((isOperatorArea && role !== "operator") || (isAgencyArea && role !== "agency") || (isCustomerDesk && role !== "customer")) {
+  if ((isOperatorArea && role !== "operator") || isAgencyArea || (isCustomerDesk && role === "operator")) {
     return redirectKeepingCookies(request, desk, response);
   }
   return response;
