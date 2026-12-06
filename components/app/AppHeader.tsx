@@ -58,6 +58,9 @@ async function UserArea() {
               My requests
             </Link>
           )}
+          <Link href="/welcome?change=1" className="min-h-10 content-center px-2 text-sm font-medium text-slate transition-colors hover:text-fg">
+            Switch role
+          </Link>
           <form action="/auth/sign-out" method="post">
             <button type="submit" className="min-h-10 rounded-full border border-border bg-white px-4 text-sm font-medium text-fg transition-colors hover:bg-mist">
               Sign out
