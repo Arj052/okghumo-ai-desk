@@ -74,8 +74,26 @@ function Valley({ className = "" }: { className?: string }) {
 
 const PICKS = ["rafting_9km", "bungee_rishikesh", "zipline_flying_fox", "riverside_camping"];
 
-export function CustomerChat({ name, operators, requests: initialRequests, activities }: { name: string | null; operators: Operator[]; requests: DeskRequest[]; activities: DeskActivity[] }) {
-  const [operatorId, setOperatorId] = useState(operators[0]?.id ?? "");
+export function CustomerChat({
+  name,
+  operators,
+  requests: initialRequests,
+  activities,
+  panel = false,
+  askRef,
+  initialOperatorId,
+}: {
+  name: string | null;
+  operators: Operator[];
+  requests: DeskRequest[];
+  activities: DeskActivity[];
+  /** Panel mode: just the chat, filling its container (used in the slide-over on the customer page). */
+  panel?: boolean;
+  /** Lets the page send a message into the chat (Reserve, Ask about this). */
+  askRef?: React.RefObject<((text: string, operatorId?: string) => void) | null>;
+  initialOperatorId?: string;
+}) {
+  const [operatorId, setOperatorId] = useState(initialOperatorId ?? operators[0]?.id ?? "");
   const [requests, setRequests] = useState<DeskRequest[]>(initialRequests);
   const [conversationId, setConversationId] = useState<string | null>(null);
   const [messages, setMessages] = useState<Msg[]>([]);
@@ -142,8 +160,12 @@ export function CustomerChat({ name, operators, requests: initialRequests, activ
   }
 
   async function send(value: string, voice = fromVoice) {
+    return sendTo(value, operatorId, voice);
+  }
+
+  async function sendTo(value: string, opId: string, voice = false) {
     const text = value.trim();
-    if (!text || busy || !operatorId) return;
+    if (!text || busy || !opId) return;
     setError("");
     setInput("");
     setFromVoice(false);
@@ -153,7 +175,7 @@ export function CustomerChat({ name, operators, requests: initialRequests, activ
       const res = await fetch("/api/chat", {
         method: "POST",
         headers: { "content-type": "application/json" },
-        body: JSON.stringify({ operator_id: operatorId, text, channel: voice ? "voice" : "text", conversation_id: conversationId }),
+        body: JSON.stringify({ operator_id: opId, text, channel: voice ? "voice" : "text", conversation_id: opId === operatorId ? conversationId : null }),
       });
       if (res.status === 401) throw new Error("Your session ended. Refresh the page to sign back in — your chat won't be sent twice.");
       if (!res.ok) throw new Error(res.status === 429 ? "Easy there — too many messages. Give it a sec." : "Network's being dramatic. Try again?");
@@ -174,6 +196,17 @@ export function CustomerChat({ name, operators, requests: initialRequests, activ
       setBusy(false);
     }
   }
+
+  useEffect(() => {
+    if (!askRef) return;
+    askRef.current = (text, op) => {
+      if (op && op !== operatorId) {
+        setOperatorId(op);
+        setConversationId(null);
+      }
+      void sendTo(text, op ?? operatorId);
+    };
+  });
 
   async function startRecording() {
     setError("");
@@ -206,7 +239,9 @@ export function CustomerChat({ name, operators, requests: initialRequests, activ
           setSecondsLeft(MAX_SECONDS);
         }
       };
-      startedAt.current = Date.now();
+      rec.onstart = () => {
+        startedAt.current = Date.now();
+      };
       setSecondsLeft(MAX_SECONDS);
       rec.start();
       setMic("recording");
@@ -228,49 +263,8 @@ export function CustomerChat({ name, operators, requests: initialRequests, activ
     "Kal ke liye kya free hai?",
   ].filter(Boolean) as string[];
 
-  return (
-    <div className="min-h-[calc(100dvh-4.5rem)] bg-[#fafaf9] text-[#10262b]">
-      <div className="mx-auto grid max-w-6xl gap-5 px-3 py-4 sm:px-5 lg:grid-cols-[minmax(0,5fr)_minmax(0,7fr)] lg:py-6">
-        {/* Left: the trip board */}
-        <aside className="hidden flex-col gap-4 lg:flex">
-          <div className="relative overflow-hidden rounded-[28px] shadow-[0_20px_50px_-25px_rgb(14_42_48/.7)]">
-            <Valley className="h-64 w-full" />
-            <div className="absolute inset-x-0 top-0 p-6 text-[#fafaf9]">
-              <p className="text-xs font-semibold uppercase tracking-[0.2em] text-[#f6c27a]">{operator?.location ?? "Adventure desk"}</p>
-              <h1 className="mt-2 font-display text-[2.6rem] leading-[1.05]">{first ? `${first}, where to next?` : "Where to next?"}</h1>
-              <p className="mt-2 max-w-xs text-sm text-[#d7e7e4]">Real prices, real rules, real free slots. You ask, the operator approves.</p>
-            </div>
-          </div>
-          <div className="rounded-[28px] bg-white p-5 shadow-sm">
-            <div className="flex items-baseline justify-between">
-              <h2 className="font-display text-2xl">Popular here</h2>
-              <span className="text-xs text-[#5b6b6e]">tap to ask</span>
-            </div>
-            <ul className="mt-3 grid grid-cols-2 gap-3">
-              {picks.map((a) => (
-                <li key={a.id}>
-                  <button type="button" disabled={busy} onClick={() => void send(`Tell me about ${a.name} — price and rules?`, false)} className="group flex h-full w-full flex-col rounded-2xl border border-[#e4e4e7] p-3 text-left transition hover:-translate-y-0.5 hover:border-[#e85342] hover:shadow-md disabled:opacity-60">
-                    <span className="w-fit rounded-md bg-[#fff1f0] px-2 py-0.5 text-[11px] font-semibold uppercase tracking-wide text-[#c93a2b]">{a.category}</span>
-                    <span className="mt-2 text-sm font-semibold leading-snug">{a.name}</span>
-                    {a.price != null && <span className="mt-auto pt-2 text-sm font-bold text-[#e85342]">{rs(a.price)}<span className="font-normal text-[#5b6b6e]">{a.unit === "per_person" ? " / person" : ""}</span></span>}
-                    {a.rule && <span className="text-xs text-[#5b6b6e]">{a.rule}</span>}
-                  </button>
-                </li>
-              ))}
-            </ul>
-          </div>
-          <div className="rounded-[28px] bg-[#0e2a30] p-5 text-[#fafaf9]">
-            <p className="text-sm font-semibold">How booking works</p>
-            <ol className="mt-3 space-y-2 text-sm text-[#cfe0dd]">
-              <li><span className="mr-2 font-mono text-[#f6c27a]">01</span>Ask in text or voice — any language.</li>
-              <li><span className="mr-2 font-mono text-[#f6c27a]">02</span>We check prices, age & weight rules, free slots.</li>
-              <li><span className="mr-2 font-mono text-[#f6c27a]">03</span>Your request goes to the operator for approval.</li>
-            </ol>
-          </div>
-        </aside>
-
-        {/* Right: the chat */}
-        <section className="flex h-[calc(100dvh-6.5rem)] min-h-[520px] flex-col overflow-hidden rounded-[28px] bg-white shadow-[0_20px_50px_-30px_rgb(14_42_48/.6)] lg:h-[calc(100dvh-7.5rem)]">
+  const chat = (
+        <section className={panel ? "flex h-full flex-col overflow-hidden bg-white" : "flex h-[calc(100dvh-6.5rem)] min-h-[520px] flex-col overflow-hidden rounded-[28px] bg-white shadow-[0_20px_50px_-30px_rgb(14_42_48/.6)] lg:h-[calc(100dvh-7.5rem)]"}>
           <header className="relative z-10 shrink-0 border-b border-[#f0f0f0] bg-white">
             <div className="flex flex-wrap items-center gap-2 px-4 py-3">
               <span className="grid size-10 place-items-center rounded-xl bg-[#fff1f0] text-[#e85342] ring-1 ring-[#f6d5d1]" aria-hidden><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round"><path d="M2 9a3 3 0 0 1 0 6v2a2 2 0 0 0 2 2h16a2 2 0 0 0 2-2v-2a3 3 0 0 1 0-6V7a2 2 0 0 0-2-2H4a2 2 0 0 0-2 2Z" /><path d="M13 5v2M13 17v2M13 11v2" /></svg></span>
@@ -402,8 +396,9 @@ export function CustomerChat({ name, operators, requests: initialRequests, activ
             </form>
           </div>
         </section>
-      </div>
-
+  );
+  const sheetEl = (
+    <>
       {sheetOpen && (
         <div className="fixed inset-0 z-50 flex items-end justify-center bg-[#0e2a30]/60 backdrop-blur-sm sm:items-center" onClick={() => setSheetOpen(false)}>
           <div role="dialog" aria-modal="true" aria-labelledby="requests-title" onClick={(e) => e.stopPropagation()} className="okg-rise max-h-[82dvh] w-full overflow-y-auto rounded-t-[28px] bg-[#fafaf9] p-5 sm:w-[460px] sm:rounded-[28px]">
@@ -435,6 +430,62 @@ export function CustomerChat({ name, operators, requests: initialRequests, activ
           </div>
         </div>
       )}
+    </>
+  );
+  if (panel)
+    return (
+      <>
+        {chat}
+        {sheetEl}
+      </>
+    );
+
+  return (
+    <div className="min-h-[calc(100dvh-4.5rem)] bg-[#fafaf9] text-[#10262b]">
+      <div className="mx-auto grid max-w-6xl gap-5 px-3 py-4 sm:px-5 lg:grid-cols-[minmax(0,5fr)_minmax(0,7fr)] lg:py-6">
+        {/* Left: the trip board */}
+        <aside className="hidden flex-col gap-4 lg:flex">
+          <div className="relative overflow-hidden rounded-[28px] shadow-[0_20px_50px_-25px_rgb(14_42_48/.7)]">
+            <Valley className="h-64 w-full" />
+            <div className="absolute inset-x-0 top-0 p-6 text-[#fafaf9]">
+              <p className="text-xs font-semibold uppercase tracking-[0.2em] text-[#f6c27a]">{operator?.location ?? "Adventure desk"}</p>
+              <h1 className="mt-2 font-display text-[2.6rem] leading-[1.05]">{first ? `${first}, where to next?` : "Where to next?"}</h1>
+              <p className="mt-2 max-w-xs text-sm text-[#d7e7e4]">Real prices, real rules, real free slots. You ask, the operator approves.</p>
+            </div>
+          </div>
+          <div className="rounded-[28px] bg-white p-5 shadow-sm">
+            <div className="flex items-baseline justify-between">
+              <h2 className="font-display text-2xl">Popular here</h2>
+              <span className="text-xs text-[#5b6b6e]">tap to ask</span>
+            </div>
+            <ul className="mt-3 grid grid-cols-2 gap-3">
+              {picks.map((a) => (
+                <li key={a.id}>
+                  <button type="button" disabled={busy} onClick={() => void send(`Tell me about ${a.name} — price and rules?`, false)} className="group flex h-full w-full flex-col rounded-2xl border border-[#e4e4e7] p-3 text-left transition hover:-translate-y-0.5 hover:border-[#e85342] hover:shadow-md disabled:opacity-60">
+                    <span className="w-fit rounded-md bg-[#fff1f0] px-2 py-0.5 text-[11px] font-semibold uppercase tracking-wide text-[#c93a2b]">{a.category}</span>
+                    <span className="mt-2 text-sm font-semibold leading-snug">{a.name}</span>
+                    {a.price != null && <span className="mt-auto pt-2 text-sm font-bold text-[#e85342]">{rs(a.price)}<span className="font-normal text-[#5b6b6e]">{a.unit === "per_person" ? " / person" : ""}</span></span>}
+                    {a.rule && <span className="text-xs text-[#5b6b6e]">{a.rule}</span>}
+                  </button>
+                </li>
+              ))}
+            </ul>
+          </div>
+          <div className="rounded-[28px] bg-[#0e2a30] p-5 text-[#fafaf9]">
+            <p className="text-sm font-semibold">How booking works</p>
+            <ol className="mt-3 space-y-2 text-sm text-[#cfe0dd]">
+              <li><span className="mr-2 font-mono text-[#f6c27a]">01</span>Ask in text or voice — any language.</li>
+              <li><span className="mr-2 font-mono text-[#f6c27a]">02</span>We check prices, age & weight rules, free slots.</li>
+              <li><span className="mr-2 font-mono text-[#f6c27a]">03</span>Your request goes to the operator for approval.</li>
+            </ol>
+          </div>
+        </aside>
+
+        {/* Right: the chat */}
+        {chat}
+      </div>
+
+      {sheetEl}
     </div>
   );
 }
