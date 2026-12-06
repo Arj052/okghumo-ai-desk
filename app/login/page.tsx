@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 import { Bricolage_Grotesque, IBM_Plex_Mono, IBM_Plex_Sans } from "next/font/google";
 import { Suspense } from "react";
+import { HeroVideo } from "@/components/ui/HeroVideo";
 import { QuoteRotator } from "@/components/auth/QuoteRotator";
 import { SignInPanel } from "@/components/auth/SignInPanel";
 import { safeNext } from "@/lib/safe-next";
@@ -32,7 +33,7 @@ export default function LoginPage({ searchParams }: PageProps<"/login">) {
     <main className={`okg-farthest ${display.variable} ${text.variable} ${mono.variable} grid min-h-dvh bg-[var(--paper)] text-[var(--ink)] lg:grid-cols-[1.1fr_1fr]`}>
       {/* Visual side: hero film, contour lines and rotating quotes */}
       <section className="relative isolate flex min-h-[46dvh] flex-col justify-between overflow-hidden p-6 text-[var(--paper)] sm:p-10 lg:min-h-dvh">
-        <video className="absolute inset-0 -z-10 h-full w-full object-cover" src={`${M}/hero.mp4`} poster={`${M}/img/mobile-hero-1920.webp`} autoPlay muted loop playsInline preload="metadata" aria-hidden />
+        <HeroVideo className="absolute inset-0 -z-10 h-full w-full object-cover" src={`${M}/hero.mp4`} poster={`${M}/img/mobile-hero-1920.webp`} />
         <div className="absolute inset-0 -z-10 bg-gradient-to-tr from-[#1B1F23]/85 via-[#1B1F23]/45 to-[#1B1F23]/20" />
         <svg className="okg-spin pointer-events-none absolute -right-24 -top-24 -z-10 h-[34rem] w-[34rem] opacity-25" viewBox="0 0 200 200" fill="none" stroke="currentColor" strokeWidth="0.6" aria-hidden>
           {[90, 74, 58, 44, 30, 18].map((r) => <circle key={r} cx="100" cy="100" r={r} />)}

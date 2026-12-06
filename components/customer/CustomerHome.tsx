@@ -1,5 +1,6 @@
 "use client";
 
+import { HeroVideo } from "@/components/ui/HeroVideo";
 import { useEffect, useMemo, useRef, useState } from "react";
 import type { Departure, DeskActivity, DeskRequest } from "@/lib/desk";
 import { CustomerChat } from "./CustomerChat";
@@ -82,7 +83,6 @@ export function CustomerHome({
   const [region, setRegion] = useState(operators[0]?.id ?? "");
   const [reserve, setReserve] = useState<{ activity: DeskActivity; departure?: Departure } | null>(null);
   const [mobileNav, setMobileNav] = useState(false);
-  const videoRef = useRef<HTMLVideoElement>(null);
   const first = name?.split(" ")[0] ?? null;
 
   const featured = useMemo(() => {
@@ -93,18 +93,6 @@ export function CustomerHome({
   const regionActivities = activities.filter((a) => a.operatorId === region);
   const cheapest = activities.reduce((m, a) => (a.price != null && a.price > 0 && a.price < m ? a.price : m), Infinity);
 
-  // Pause the hero film when off-screen (brief §7).
-  useEffect(() => {
-    const v = videoRef.current;
-    if (!v) return;
-    if (matchMedia("(prefers-reduced-motion: reduce)").matches) {
-      v.pause();
-      return;
-    }
-    const io = new IntersectionObserver(([e]) => (e.isIntersecting ? v.play().catch(() => {}) : v.pause()), { threshold: 0.1 });
-    io.observe(v);
-    return () => io.disconnect();
-  }, []);
 
   useEffect(() => {
     if (!chatOpen && !reserve) return;
@@ -130,7 +118,7 @@ export function CustomerHome({
       </a>
 
       {/* Section nav */}
-      <nav aria-label="Page sections" className="sticky top-0 z-30 border-b border-[var(--ink)]/10 bg-[var(--paper)]/90 backdrop-blur">
+      <nav aria-label="Page sections" className="sticky top-0 z-30 border-b border-[var(--ink)]/10 bg-[var(--paper)] md:bg-[var(--paper)]/90 md:backdrop-blur">
         <div className="mx-auto flex max-w-7xl items-center gap-6 px-5 py-3">
           <span className="font-[family-name:var(--f-display)] text-lg font-extrabold tracking-tight"><img src="/mascot.png" alt="" aria-hidden="true" width={56} height={56} className="-my-3 mr-2 inline-block size-14 align-middle object-contain" />OKGHUMO</span>
           <ul className="hidden gap-6 text-sm md:flex">
@@ -162,7 +150,7 @@ export function CustomerHome({
 
       {/* 01 Hero */}
       <header className="relative isolate overflow-hidden">
-        <video ref={videoRef} className="absolute inset-0 -z-10 h-full w-full object-cover" src={`${M}/hero.mp4`} poster={IMG("mobile-hero")} autoPlay muted loop playsInline preload="metadata" aria-hidden />
+        <HeroVideo className="absolute inset-0 -z-10 h-full w-full object-cover" src={`${M}/hero.mp4`} poster={IMG("mobile-hero")} />
         <div className="absolute inset-0 -z-10 bg-gradient-to-b from-[#1B1F23]/55 via-[#1B1F23]/25 to-[#1B1F23]/75" />
         <div className="absolute inset-0 -z-10 bg-gradient-to-r from-[#1B1F23]/70 via-[#1B1F23]/30 to-transparent" />
         <div className="mx-auto flex min-h-[calc(100dvh-8rem)] max-w-7xl flex-col justify-end px-5 pb-12 pt-24 text-[var(--paper)]">
