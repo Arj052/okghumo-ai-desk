@@ -1,6 +1,8 @@
 "use client";
 
 import { speak, unlockAudio } from "@/lib/voice/player";
+import { ticketAction } from "@/lib/dashboard/actions";
+import type { OpAction } from "@/lib/dashboard/assistant";
 import { useEffect, useRef, useState } from "react";
 
 /**
@@ -11,7 +13,7 @@ import { useEffect, useRef, useState } from "react";
  */
 
 type Lang = "en" | "hi";
-type Msg = { from: "you" | "ai"; text: string };
+type Msg = { from: "you" | "ai"; text: string; actions?: OpAction[]; state?: "open" | "running" | "done" | "cancelled"; result?: string };
 type Phase = "idle" | "recording" | "transcribing" | "thinking";
 
 const MAX_SECONDS = 30;
@@ -19,9 +21,11 @@ const T = {
   en: {
     title: "Your AI assistant", tap: "Tap to talk", stop: "Listening… tap to stop", hearing: "Getting your words…", thinking: "Thinking…",
     type: "Type instead", mic: "Use mic", placeholder: "Ask about today…", send: "Send",
-    chips: ["Who do I call first?", "How many seats are free?", "Any safety flags?"],
+    chips: ["Who do I call first?", "Approve all waiting seat requests", "Any safety flags?"],
     noMic: "The microphone is blocked or not supported. You can type instead.", heardNothing: "I couldn't hear that. Try again or type.",
     fail: "Sorry, something went wrong. Please try again.", slow: "Too many requests. Wait a moment.",
+    verbs: { approve: "Approve", decline: "Reject", callback: "Call back", done: "Mark done" }, confirm: "Confirm", cancel: "Cancel", running: "Doing it…", cancelled: "Cancelled. Nothing changed.",
+    did: (ok: number, all: number) => (ok === all ? `Done — ${ok} of ${all} completed.` : `${ok} of ${all} done. The rest failed; try those from the list.`),
   },
   hi: {
     title: "आपका AI सहायक", tap: "बोलने के लिए दबाएँ", stop: "सुन रहा हूँ… रोकने के लिए दबाएँ", hearing: "आपकी बात समझ रहा हूँ…", thinking: "सोच रहा हूँ…",
@@ -29,6 +33,8 @@ const T = {
     chips: ["पहले किसे कॉल करूँ?", "कितनी सीटें खाली हैं?", "कोई सेफ्टी फ्लैग?"],
     noMic: "माइक बंद है या सपोर्ट नहीं है। आप टाइप कर सकते हैं।", heardNothing: "सुनाई नहीं दिया। फिर से बोलें या टाइप करें।",
     fail: "माफ़ कीजिए, कुछ गड़बड़ हुई। फिर से कोशिश करें।", slow: "बहुत सारे अनुरोध। थोड़ा रुकिए।",
+    verbs: { approve: "मंज़ूर", decline: "रिजेक्ट", callback: "कॉल बैक", done: "पूरा" }, confirm: "पक्का करें", cancel: "रद्द", running: "कर रहा हूँ…", cancelled: "रद्द किया। कुछ नहीं बदला।",
+    did: (ok: number, all: number) => (ok === all ? `हो गया — ${all} में से ${ok} पूरे।` : `${all} में से ${ok} हुए। बाकी सूची से करें।`),
   },
 };
 
@@ -64,8 +70,9 @@ export function OperatorAssistant({ lang, briefing }: { lang: Lang; briefing: st
       const res = await fetch("/api/operator/chat", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ text: clean.slice(0, 500), lang }) });
       if (res.status === 429) throw new Error("slow");
       if (!res.ok) throw new Error("fail");
-      const data = (await res.json()) as { reply: string };
-      setMessages((m) => [...m, { from: "ai", text: data.reply }]);
+      const data = (await res.json()) as { reply: string; actions?: OpAction[] };
+      const acts = data.actions?.length ? data.actions : undefined;
+      setMessages((m) => [...m, { from: "ai", text: data.reply, actions: acts, state: acts ? "open" : undefined }]);
       // Asked by voice: answer by voice (Sarvam TTS).
       if (voice) speak(data.reply, lang === "hi" ? "hi" : "en").catch(() => setNotice(L.fail));
     } catch (e) {
@@ -73,6 +80,24 @@ export function OperatorAssistant({ lang, briefing }: { lang: Lang; briefing: st
     } finally {
       setPhase("idle");
     }
+  }
+
+  async function runActions(i: number) {
+    const msg = messages[i];
+    if (!msg?.actions || msg.state !== "open") return;
+    unlockAudio();
+    setMessages((m) => m.map((x, j) => (j === i ? { ...x, state: "running" } : x)));
+    let ok = 0;
+    for (const a of msg.actions) {
+      const fd = new FormData();
+      fd.set("ticket_id", a.ticket_id);
+      fd.set("action", a.action);
+      const r = await ticketAction(null, fd).catch(() => null);
+      if (r?.ok) ok++;
+    }
+    const result = L.did(ok, msg.actions.length);
+    setMessages((m) => m.map((x, j) => (j === i ? { ...x, state: "done", result } : x)));
+    speak(result, lang === "hi" ? "hi" : "en").catch(() => {});
   }
 
   function stopTimer() {
@@ -167,6 +192,26 @@ export function OperatorAssistant({ lang, briefing }: { lang: Lang; briefing: st
             <p className={`max-w-[44rem] rounded-2xl px-4 py-3 text-base leading-relaxed ${m.from === "you" ? "bg-fg text-white" : "border border-border bg-mist text-fg"}`}>
               {m.text}
             </p>
+            {m.actions && (
+              <div className="mt-2 max-w-[44rem] rounded-2xl border border-border bg-white p-3">
+                <ul className="grid gap-1.5">
+                  {m.actions.map((a) => (
+                    <li key={a.ticket_id + a.action} className="flex items-center gap-2 text-sm">
+                      <span className={`rounded-full px-2.5 py-0.5 text-xs font-semibold ${a.action === "approve" ? "bg-emerald-50 text-emerald-700" : a.action === "decline" ? "bg-rose-soft text-red" : "bg-amber-50 text-amber-700"}`}>{L.verbs[a.action]}</span>
+                      <span className="text-fg">{a.label}</span>
+                    </li>
+                  ))}
+                </ul>
+                {m.state === "open" ? (
+                  <div className="mt-3 flex gap-2">
+                    <button type="button" onClick={() => runActions(i)} className="min-h-10 rounded-full bg-fg px-5 text-sm font-semibold text-white hover:opacity-90">{L.confirm}</button>
+                    <button type="button" onClick={() => setMessages((ms) => ms.map((x, j) => (j === i ? { ...x, state: "cancelled", result: L.cancelled } : x)))} className="min-h-10 rounded-full border border-border px-5 text-sm font-semibold text-fg hover:bg-mist">{L.cancel}</button>
+                  </div>
+                ) : (
+                  <p className="mt-2 text-sm font-medium text-slate">{m.state === "running" ? L.running : m.result}</p>
+                )}
+              </div>
+            )}
           </li>
         ))}
         {phase === "thinking" && <li className="text-base text-slate">{L.thinking}</li>}
