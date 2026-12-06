@@ -267,7 +267,7 @@ export function CustomerChat({
         <section className={panel ? "flex h-full flex-col overflow-hidden bg-white" : "flex h-[calc(100dvh-6.5rem)] min-h-[520px] flex-col overflow-hidden rounded-[28px] bg-white shadow-[0_20px_50px_-30px_rgb(14_42_48/.6)] lg:h-[calc(100dvh-7.5rem)]"}>
           <header className="relative z-10 shrink-0 border-b border-[#f0f0f0] bg-white">
             <div className="flex flex-wrap items-center gap-2 px-4 py-3">
-              <img src="/mascot.png" alt="" aria-hidden="true" width={36} height={36} className="size-9 shrink-0 object-contain" />
+              <img src="/mascot.png" alt="" aria-hidden="true" width={44} height={44} className="size-11 shrink-0 object-contain" />
               <div className="mr-auto leading-tight">
                 <p className="font-semibold">OkGhumo</p>
                 <p className="flex items-center gap-1.5 text-xs text-[#71717a]"><span className="size-1.5 rounded-full bg-[#4ade80]" />replies in seconds · text or voice</p>

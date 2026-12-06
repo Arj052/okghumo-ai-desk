@@ -7,7 +7,7 @@ import { brand, nav } from "@/lib/landing/copy";
 export function Logo({ className = "" }: { className?: string }) {
   return (
     <span className={`inline-flex items-center gap-2 ${className}`}>
-      <img src="/mascot.png" alt="" aria-hidden="true" width={36} height={36} className="size-9 shrink-0 object-contain" />
+      <img src="/mascot.png" alt="" aria-hidden="true" width={56} height={56} className="size-14 -my-2 shrink-0 object-contain" />
       <span className="font-display text-xl font-extrabold tracking-tight text-fg">
         Ok<span className="text-red">Ghumo</span>
       </span>

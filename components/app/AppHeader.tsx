@@ -9,7 +9,7 @@ export function AppHeader() {
       <div className="mx-auto flex max-w-6xl flex-wrap items-center justify-between gap-3 px-4 py-3">
         <div className="flex items-center gap-3">
           <Link href="/" className="inline-flex items-center gap-2 font-display text-xl font-bold tracking-tight text-fg">
-            <img src="/mascot.png" alt="" aria-hidden="true" width={36} height={36} className="size-9 shrink-0 object-contain" />
+            <img src="/mascot.png" alt="" aria-hidden="true" width={56} height={56} className="size-14 -my-2 shrink-0 object-contain" />
             <span>Ok<span className="text-red">Ghumo</span></span>
           </Link>
           <span className="rounded-full border border-rose-border bg-rose-soft px-2.5 py-0.5 text-xs font-medium text-red">
