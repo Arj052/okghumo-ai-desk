@@ -10,6 +10,7 @@ describe("fillStatedAges", () => {
   it("reads '10 saal' in Hinglish", () => expect(fillStatedAges(base(), "Meri beti 10 saal ki hai, bungee kar sakti hai kya?").group[0].age).toBe(10));
   it("reads '12 years old'", () => expect(fillStatedAges(base(), "My son is 12 years old").group[0].age).toBe(12));
   it("reads 'my son is 13' with no unit", () => expect(fillStatedAges(base(), "my son is 13, kayaking or rafting?").group[0].age).toBe(13));
+  it("attaches a stated weight to a person", () => expect(fillStatedAges(base(), "4 of us, one of us is 105 kg, is that a problem?").group.some((p) => p.weight_kg === 105)).toBe(true));
   it("ignores numbers with no child", () => expect(fillStatedAges(base(), "rafting for 4 people at 10").group).toHaveLength(0));
 });
 

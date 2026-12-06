@@ -51,6 +51,13 @@ const CASES: string[] = [
   "compare: my son is 13, should we do kayaking or rafting? compare both for him",
   "compare: ATV trail or go karting, which is better for a 15 year old and what do they cost?",
   "compare: पैराग्लाइडिंग और बंजी में से कौन सस्ता है?",
+  "compare: I weigh 105 kg, which can I do, bungee or rafting?",
+  "compare: Do I need to know swimming for surfing or scuba? Compare both",
+  "compare: rafting vs bungee refund policy if I cancel, which is better?",
+  "compare: For 4 people what's the total for rafting vs paragliding?",
+  "compare: camel safari vs hot air balloon in Jaipur, what do I need to carry, ID or anything?",
+  "compare: Rafting aur kayaking mein weather kharab ho toh kya hota hai, dono compare karo",
+  "compare: houseboat or bamboo rafting in Kerala for a family, differences?",
 ];
 
 async function one(text: string, channel: "text" | "voice") {

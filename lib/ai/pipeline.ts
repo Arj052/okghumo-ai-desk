@@ -183,12 +183,13 @@ export async function runTurn(deps: TurnDeps, input: TurnInput): Promise<TurnRes
 
   // Both AIs down but the message names an activity: answer from code (price, rules) instead of "not sure".
   let codeOnly = false;
-  if (!x && providerDown && named.length) {
+  // Same when the model's JSON was unusable: the named activity is enough to answer.
+  if (!x && named.length) {
     const ageWords = /\b(age|years?|saal|kid|child|son|daughter|beta|beti|weight|kg)\b|साल|उम्र|वजन/i.test(text);
     const synth = parseExtraction({ intent: ageWords ? "eligibility" : "price", activity_id: (named.find((a) => a.operator_id === conv.operator_id) ?? named[0]).id, group: [], language: lang, confidence: 0.6 });
     if (synth) {
       x = fillStatedAges(synth, text);
-      codeOnly = true;
+      codeOnly = providerDown;
     }
   }
 
@@ -243,7 +244,7 @@ export async function runTurn(deps: TurnDeps, input: TurnInput): Promise<TurnRes
         : {}),
     }));
   // Two or more activities: code works out the factual differences so the reply can compare them.
-  if (activity && others.length) plan.facts.comparison = compareActivities([activity, ...others]);
+  if (activity && others.length) plan.facts.comparison = compareActivities([activity, ...others], typeof people === "number" ? people : null);
   turnFacts = plan.facts;
 
   if (plan.needsClarification) {

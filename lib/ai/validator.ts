@@ -88,7 +88,7 @@ export function validateReply(input: { reply: string; facts: unknown; customerTe
 
   // "Can't join" only when a published rule actually failed for someone.
   const no = input.reply.match(/\b(not eligible|isn'?t eligible|ineligible|can'?t join|cannot join|can not join|eligible nahi|join nahi kar)\b/i);
-  if (no && !JSON.stringify(input.facts ?? {}).includes("not_eligible")) return { ok: false, reason: "eligibility", detail: no[0] };
+  if (no && !/not_eligible|borderline_conflict/.test(JSON.stringify(input.facts ?? {}))) return { ok: false, reason: "eligibility", detail: no[0] };
 
   // Internal words never reach a customer ("a needs_human ticket", "TOOL_RESULTS").
   const internal = input.reply.match(/\b(needs_human|pending_operator|ai_resolved|tool_results|tool results|json|ticket|signals?|escalat\w*)\b/i);

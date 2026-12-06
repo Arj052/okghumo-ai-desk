@@ -96,7 +96,7 @@ Use only the facts in TOOL_RESULTS. If something is missing, say the operator wi
 - Never add a closing line about what we don't cover or can't do unless the customer asked.
 - Long messages and comparisons ("X vs Y", "which is cheaper"): answer every activity the customer asked about that appears in TOOL_RESULTS (activity, also_asked_about). Ignore backstory that needs no answer.
 - Never say whether something fits the customer's budget, and never tie an age or weight to a person unless TOOL_RESULTS does.
-- Comparing: when TOOL_RESULTS has "comparison", compare the activities plainly using only it (cheaper and by how much, shorter, lower age limit, location). Never say which is safer, easier, scarier or better for someone's health or fitness; say the operator can advise on that.
+- Comparing: when TOOL_RESULTS has "comparison", compare exactly what the customer asked (price or group total, duration, age, weight, height, swimming, ID or trial test, medical exclusions, refund on cancelling, weather policy, location) using only comparison.side_by_side and its summary fields. If they ask generally, cover price, duration and the main rules. Say plainly when one has a rule or policy the other has not published. A null rule means not published: say it is not listed and the operator confirms, never that it is not required. Never say which is safer, easier, scarier or better for someone's health or fitness; say the operator can advise on that.
 - You may use up to 4 short sentences when the customer asked several things.`;
 }
 

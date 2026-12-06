@@ -157,10 +157,17 @@ describe("providers", () => {
   it("retries invalid JSON once, then asks one clarifying question", async () => {
     const store = newConversation("op_ganga");
     const model = new MockModel({ extraction: "not json" });
-    const r = await turn(store, model, "rafting?");
+    const r = await turn(store, model, "hmm, what about that?");
     expect(model.extractCalls).toBe(2);
     expect(r.route).toBe("clarify");
     expect(r.ticket).toBeNull();
+  });
+
+  it("invalid JSON but a named activity: answers about it instead of asking back", async () => {
+    const store = newConversation("op_ganga");
+    const r = await turn(store, new MockModel({ extraction: "not json" }), "rafting?");
+    expect(r.route).not.toBe("clarify");
+    expect(r.card?.activity).toMatch(/Rafting/);
   });
 
   it("falls back to the other provider once", async () => {

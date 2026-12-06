@@ -395,6 +395,14 @@ const KID = /\b(son|daughter|kid|kids|child|children|boy|girl|beta|beti|bachcha|
  */
 export function fillStatedAges(x: Extraction, text: string): Extraction {
   const t = text.toLowerCase();
+  // "one of us is 105 kg": a weight nobody in the group carries yet becomes its own person, so the limit is checked.
+  const kg = [...t.matchAll(/\b(\d{2,3})\s*(?:kg|kgs|kilo|kilos|किलो)\b/g)].map((m) => Number(m[1])).filter((n) => n >= 20 && n <= 250);
+  for (const w of kg) {
+    if (x.group.some((p) => p.weight_kg === w)) continue;
+    const blank = x.group.findIndex((p) => p.weight_kg == null && p.age == null);
+    const person = { label: null, age: null, weight_kg: w, height_cm: null, can_swim: null, conditions: [], has_guardian: null, can_stand_long: null, has_medical_certificate: null };
+    x = blank >= 0 && x.group.length === 1 ? { ...x, group: [{ ...x.group[0], weight_kg: w }] } : { ...x, group: [...x.group.filter((p) => p.age != null || p.weight_kg != null || p.label), person] as Extraction["group"] };
+  }
   let age: number | null = null;
   const under = t.match(/\b(?:under|below|less than|younger than)\s+(\d{1,2})\b/) ?? t.match(/\b(\d{1,2})\s*(?:saal|sal|years?|yrs?)?\s*(?:se kam|se chhota|se chota|से कम)/);
   if (under) age = Number(under[1]) - 1;
