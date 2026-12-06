@@ -37,14 +37,14 @@ export async function chooseRole(formData: FormData) {
       .update({
         role: "operator",
         operator_id: defaultOperatorId,
-        display_name: `${input.name} (${input.companyName})`,
+        display_name: `${input.name.replace(/\s*\([^)]*\)/g, "").trim()} (${input.companyName})`,
       })
       .eq("id", user.id);
     if (error) redirect("/welcome?error=save");
     redirect(await hasPassword(user.id) ? "/operator" : "/welcome/password");
   }
 
-  const { error } = await supabase.from("profiles").update({ role: input.role, display_name: input.name }).eq("id", user.id);
+  const { error } = await supabase.from("profiles").update({ role: input.role, display_name: input.name.replace(/\s*\([^)]*\)/g, "").trim() || input.name }).eq("id", user.id);
   if (error) redirect("/welcome?error=save");
   await ensureCustomerForProfile(user.id, input.name);
   await linkGuestToProfile(user.id);

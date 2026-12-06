@@ -2,22 +2,21 @@
 
 import { useState } from "react";
 
-/** Role cards for account setup: Customer, Travel agency, or Operator (with company name input). */
+/** Role cards for account setup: Customer/travel agency, or Operator/owner (with company name input). */
 
 const ROLES = [
-  { id: "customer", title: "Customer", blurb: "Book activities, check slots, and ask questions." },
-  { id: "agency", title: "Travel agency", blurb: "Manage group bookings, rates, and requests." },
-  { id: "operator", title: "Operator", blurb: "Run your adventure company and confirm bookings." },
+  { id: "customer", title: "Customer or travel agency", blurb: "Plan trips, check prices and free slots, and send booking requests." },
+  { id: "operator", title: "Operator or owner", blurb: "Run your adventure company: approve requests and manage slots." },
 ] as const;
-type Role = (typeof ROLES)[number]["id"];
+type Role = (typeof ROLES)[number]["id"] | "agency";
 
 export function RoleFields({ initialRole, initialCompany }: { initialRole: Role | null; initialCompany?: string | null }) {
-  const [role, setRole] = useState<Role | null>(initialRole);
+  const [role, setRole] = useState<Role | null>(initialRole === "agency" ? "customer" : initialRole);
   return (
     <>
       <fieldset>
         <legend className="font-display text-lg font-bold text-fg">How will you use OkGhumo?</legend>
-        <div className="mt-3 grid gap-4 sm:grid-cols-3">
+        <div className="mt-3 grid gap-4 sm:grid-cols-2">
           {ROLES.map((r) => {
             const active = role === r.id;
             return (
