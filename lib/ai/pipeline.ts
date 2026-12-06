@@ -141,6 +141,8 @@ export async function runTurn(deps: TurnDeps, input: TurnInput): Promise<TurnRes
   // Code decides English vs Hinglish from the words; the model only breaks ties it can't see (Devanagari is always hi).
   const lang: Lang = guessLang === "hi" ? "hi" : guessLang === "hinglish" || x?.language === "hinglish" && HINGLISH.test(text) ? "hinglish" : "en";
   if (x && x.activity_id && !activities.some((a) => a.id === x!.activity_id)) x = { ...x, activity_id: null };
+  // Long messages carry backstory; the model often mistakes it for an off-topic request.
+  if (x && x.has_unrelated_part && text.length > 280) x = { ...x, has_unrelated_part: false };
 
   // 4. Safety: keyword or the extractor's flag. Weather words in a reschedule are about the slot (Q17, s11).
   const weatherOnlyReschedule = topics.length > 0 && topics.every((tp) => tp === WEATHER_TOPIC) && !!x && ["reschedule", "cancellation"].includes(x.intent) && !x.safety_flag;
