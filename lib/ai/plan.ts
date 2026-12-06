@@ -215,6 +215,9 @@ export function planTurn(ctx: PlanContext): TurnPlan {
       break;
   }
 
+  // Everyone asked about is below a published limit: the rule answers it, with no ticket at all (a 12-year-old and 14+ rafting).
+  const ruleSaysNo = !!elig?.anyNotEligible && !elig.escalate && elig.people.every((p) => p.result === "not_eligible");
+  if (ruleSaysNo) return { facts, ticket: null, hold: null, memory, needsClarification: false };
   if (!signals.length && hasAnswer(facts)) signals.push({ type: "enquiry", status: "ai_resolved", why: "Answered from the data" });
   return finish(facts, signals, a, memory, ctx, headcount, quote, hold);
 }
@@ -356,4 +359,29 @@ export function alsoMentioned(text: string, all: Activity[], main: Activity | nu
         .some((w) => w.length >= 4 && !GENERIC.has(w) && new RegExp(`\\b${w}\\b`).test(t)),
     )
     .slice(0, 3);
+}
+
+const KID = /\b(son|daughter|kid|kids|child|children|boy|girl|beta|beti|bachcha|bachha|bacche|baccha|nephew|niece|bhai|behen|sister|brother)\b|बेटा|बेटी|बच्च/i;
+
+/**
+ * Ages the extractor can miss: "under 14" (read as 13), "12 saal", "10 years old", "aged 9".
+ * Fills only people with no age, and adds one person when a child is mentioned but the group is empty.
+ */
+export function fillStatedAges(x: Extraction, text: string): Extraction {
+  const t = text.toLowerCase();
+  let age: number | null = null;
+  const under = t.match(/\b(?:under|below|less than|younger than)\s+(\d{1,2})\b/) ?? t.match(/\b(\d{1,2})\s*(?:saal|sal|years?|yrs?)?\s*(?:se kam|se chhota|se chota|से कम)/);
+  if (under) age = Number(under[1]) - 1;
+  else {
+    const m = t.match(/\b(\d{1,2})\s*(?:-|\s)?(?:saal|sal|years?|yrs?|yo|y\/o|year-old|साल)\b/) ?? t.match(/\b(?:aged?|age is|umar|umr)\s*(\d{1,2})\b/) ?? t.match(/(\d{1,2})\s*साल/);
+    if (m) age = Number(m[1]);
+  }
+  if (age == null || age < 1 || age > 99) return x;
+  if (x.group.length) {
+    if (x.group.length === 1 && x.group[0].age == null) return { ...x, group: [{ ...x.group[0], age }] };
+    return x;
+  }
+  if (!KID.test(text)) return x;
+  const person = { label: "child", age, weight_kg: null, height_cm: null, can_swim: null, conditions: [], has_guardian: null, can_stand_long: null, has_medical_certificate: null };
+  return { ...x, group: [person] as Extraction["group"], intent: ["other_in_domain", "small_talk", "price", "availability"].includes(x.intent) ? "eligibility" : x.intent };
 }

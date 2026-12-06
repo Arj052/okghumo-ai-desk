@@ -5,7 +5,7 @@ import type { Store, TicketRow } from "@/lib/tools/store";
 import { createOrUpdateTicket, requestHold } from "@/lib/tools/tickets";
 import type { Activity } from "@/lib/tools/types";
 import { composeSystem, composeUserPrompt, extract, extractUserPrompt, type ChatModel, type ChatResult } from "./llm";
-import { alsoMentioned, memoryPatch, planTurn, type TicketPlan } from "./plan";
+import { alsoMentioned, fillStatedAges, memoryPatch, planTurn, type TicketPlan } from "./plan";
 import { matchSafetyTopics, WEATHER_TOPIC } from "./safetyGate";
 import type { Extraction, Lang } from "./schema";
 import { validateReply } from "./validator";
@@ -143,6 +143,8 @@ export async function runTurn(deps: TurnDeps, input: TurnInput): Promise<TurnRes
   if (x && x.activity_id && !activities.some((a) => a.id === x!.activity_id)) x = { ...x, activity_id: null };
   // Long messages carry backstory; the model often mistakes it for an off-topic request.
   if (x && x.has_unrelated_part && text.length > 280) x = { ...x, has_unrelated_part: false };
+  // Ages said in words the model may drop ("under 14", "12 saal"), so code can apply the age limit.
+  if (x) x = fillStatedAges(x, text);
 
   // 4. Safety: keyword or the extractor's flag. Weather words in a reschedule are about the slot (Q17, s11).
   const weatherOnlyReschedule = topics.length > 0 && topics.every((tp) => tp === WEATHER_TOPIC) && !!x && ["reschedule", "cancellation"].includes(x.intent) && !x.safety_flag;
