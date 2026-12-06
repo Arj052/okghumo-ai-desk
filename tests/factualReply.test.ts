@@ -29,3 +29,12 @@ describe("factual fallback (price and eligibility without the composer)", () => 
     expect(factualReply({ activity: { name: "Rafting" }, weather_policy: "x" }, "en")).toBeNull();
   });
 });
+
+import { messageLang } from "@/lib/ai/pipeline";
+describe("reply language follows the current message", () => {
+  it("English stays English, Hinglish and Hindi are detected", () => {
+    expect(messageLang("how much is zipline for 2")).toBe("en");
+    expect(messageLang("kal rafting ke liye 4 log, kitna hoga?")).toBe("hinglish");
+    expect(messageLang("कल राफ्टिंग")).toBe("hi");
+  });
+});

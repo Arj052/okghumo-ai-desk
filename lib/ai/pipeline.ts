@@ -57,6 +57,10 @@ function cardFrom(facts: Record<string, unknown> | null): ChatCard | null {
   const q = facts.quote as { lines?: { label: string; amount_inr: number }[]; total_inr?: number | null } | undefined;
   const h = facts.hold as { slot?: unknown; seats?: number } | undefined;
   if (!q?.lines?.length && !h) return null;
+  // Price cards only for price or booking questions, and never when someone in the group isn't eligible.
+  const intent = facts.intent as string | undefined;
+  const blocked = Array.isArray(facts.eligibility) && (facts.eligibility as { result?: string }[]).some((e) => e.result === "not_eligible");
+  if (!h && (blocked || !["price", "booking_request", "group_change", "availability"].includes(intent ?? ""))) return null;
   const slot = h?.slot as { starts_at?: string; date?: string; time?: string } | string | undefined;
   const when = typeof slot === "string" ? slot : slot?.starts_at ?? ([slot?.date, slot?.time].filter(Boolean).join(" ") || null);
   return {
@@ -81,7 +85,8 @@ export async function runTurn(deps: TurnDeps, input: TurnInput): Promise<TurnRes
   let turnFacts: Record<string, unknown> | null = null;
 
   const customerMessageId = await store.insertMessage({ conversation_id: conv.id, role: "customer", content: text, input_mode: input.channel, tool_calls: null });
-  const guessLang: Lang = /[ऀ-ॿ]/.test(text) ? "hi" : typeof memory.language === "string" ? (memory.language as Lang) : "en";
+  // Reply in the language of *this* message, not whatever was used last time.
+  const guessLang: Lang = messageLang(text);
 
   const respond = async (r: Omit<TurnResult, "composeCalls">, toolCalls: Record<string, unknown> = {}) => {
     await store.insertMessage({
@@ -133,7 +138,8 @@ export async function runTurn(deps: TurnDeps, input: TurnInput): Promise<TurnRes
   } else {
     providerDown = true;
   }
-  const lang: Lang = x?.language ?? guessLang;
+  // Code decides English vs Hinglish from the words; the model only breaks ties it can't see (Devanagari is always hi).
+  const lang: Lang = guessLang === "hi" ? "hi" : guessLang === "hinglish" || x?.language === "hinglish" && HINGLISH.test(text) ? "hinglish" : "en";
   if (x && x.activity_id && !activities.some((a) => a.id === x!.activity_id)) x = { ...x, activity_id: null };
 
   // 4. Safety: keyword or the extractor's flag. Weather words in a reschedule are about the slot (Q17, s11).
@@ -239,6 +245,13 @@ export async function runTurn(deps: TurnDeps, input: TurnInput): Promise<TurnRes
   }
   const factual = FACTUAL_INTENTS.has(x.intent) ? factualReply(plan.facts, lang) : null;
   return respond({ reply: withNote(factual ?? t("fallback", lang), x, lang), language: lang, route: "fallback", template: "fallback", ticket, showChips: false });
+}
+
+const HINGLISH = /\b(mujhe|mujhko|hai|hain|hoga|karna|karni|kal|aaj|log|logon|logo|chahiye|kitna|kitne|kya|nahi|saal|ke liye|kaunsa|kaunsi|batao|bhai|yaar|paisa|kab)\b/i;
+
+export function messageLang(text: string): Lang {
+  if (/[ऀ-ॿ]/.test(text)) return "hi";
+  return HINGLISH.test(text) ? "hinglish" : "en";
 }
 
 /** Intents whose answer is fully computed by code, so a factual fallback is safe. */
