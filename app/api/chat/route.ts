@@ -13,12 +13,12 @@ import { SupabaseStore } from "@/lib/tools/supabaseStore";
 
 const Body = z.object({
   operator_id: z.string().refine((id) => seedData.operators.some((o) => o.id === id), "Unknown operator"),
-  text: z.string().trim().min(1).max(1000),
+  text: z.string().trim().min(1).max(2000),
   channel: z.enum(["text", "voice"]),
   conversation_id: z.string().uuid().nullable().optional(),
 });
 
-const MAX_BODY_BYTES = 8 * 1024;
+const MAX_BODY_BYTES = 16 * 1024;
 
 export async function POST(request: Request) {
   const limited = await rateLimit(request, "chat");

@@ -18,7 +18,7 @@ type Operator = { id: string; name: string; location: string };
 
 const rs = (n: number) => `₹${n.toLocaleString("en-IN")}`;
 const uid = () => Math.random().toString(36).slice(2);
-const MAX_SECONDS = 30;
+const MAX_SECONDS = 28; // Sarvam's live speech-to-text takes up to 30 s
 
 const TICKET_TEXT: Record<string, { text: string; cls: string }> = {
   pending_operator: { text: "Sent to the operator for approval", cls: "bg-[#fff1d6] text-[#7a4b00]" },
@@ -377,7 +377,7 @@ export function CustomerChat({
                 id="customer-message"
                 rows={1}
                 value={input}
-                maxLength={1000}
+                maxLength={2000}
                 onChange={(e) => setInput(e.target.value)}
                 onKeyDown={(e) => { if (e.key === "Enter" && !e.shiftKey) { e.preventDefault(); void send(input); } }}
                 disabled={busy}

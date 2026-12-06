@@ -16,7 +16,7 @@ type Lang = "en" | "hi";
 type Msg = { from: "you" | "ai"; text: string; actions?: OpAction[]; state?: "open" | "running" | "done" | "cancelled"; result?: string };
 type Phase = "idle" | "recording" | "transcribing" | "thinking";
 
-const MAX_SECONDS = 30;
+const MAX_SECONDS = 28;
 const T = {
   en: {
     title: "Your AI assistant", tap: "Tap to talk", stop: "Listening… tap to stop", hearing: "Getting your words…", thinking: "Thinking…",
