@@ -46,7 +46,7 @@ export default function LoginPage({ searchParams }: PageProps<"/login">) {
           <QuoteRotator />
         </div>
         <ul className="okg-hero-in hidden gap-8 font-[family-name:var(--f-mono)] text-xs tracking-[0.12em] sm:flex" style={{ animationDelay: "240ms" }}>
-          <li><span className="block font-[family-name:var(--f-display)] text-3xl font-extrabold tracking-tight">31</span>ACTIVITIES</li>
+          <li><span className="block font-[family-name:var(--f-display)] text-3xl font-extrabold tracking-tight">32</span>ACTIVITIES</li>
           <li><span className="block font-[family-name:var(--f-display)] text-3xl font-extrabold tracking-tight">4</span>REGIONS</li>
           <li><span className="block font-[family-name:var(--f-display)] text-3xl font-extrabold tracking-tight">₹0</span>TO PAY UPFRONT</li>
         </ul>
