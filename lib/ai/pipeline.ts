@@ -12,6 +12,8 @@ import { parseExtraction } from "./schema";
 import type { Extraction, Lang } from "./schema";
 import { validateReply } from "./validator";
 import { factualReply } from "./factualReply";
+import { compareActivities } from "./compare";
+import { checkGroupEligibility } from "@/lib/tools/eligibility";
 
 /**
  * One customer turn, identical for voice and text (brief 7.4):
@@ -224,6 +226,7 @@ export async function runTurn(deps: TurnDeps, input: TurnInput): Promise<TurnRes
   // Asking about two activities is not an off-topic part ("skydiving … also hot air balloon?").
   if (others.length && x.has_unrelated_part) x = { ...x, has_unrelated_part: false };
   const people = x.group_size ?? (x.group.length || null);
+  const described = x.group.filter((p) => p.age != null || p.weight_kg != null || p.height_cm != null).map((p) => ({ ...p, label: p.label ?? undefined }));
   if (others.length)
     plan.facts.also_asked_about = others.map((o) => ({
       name: o.name,
@@ -232,8 +235,15 @@ export async function runTurn(deps: TurnDeps, input: TurnInput): Promise<TurnRes
       price_unit: o.price_unit,
       // Totals are computed here so the composer never does maths (the validator blocks new numbers).
       ...(o.price_inr != null && o.price_unit === "per_person" && people ? { total_for_group_inr: o.price_inr * people, group_size: people } : {}),
+      duration_min: o.duration_min,
       rules: o.rules,
+      // People described by age, weight or height are checked against every activity asked about.
+      ...(described.length && o.bookable !== false && o.rules_status === "published"
+        ? { eligibility: checkGroupEligibility(o, described).people.map((p) => ({ person: p.label, result: p.result, reasons: p.reasons })) }
+        : {}),
     }));
+  // Two or more activities: code works out the factual differences so the reply can compare them.
+  if (activity && others.length) plan.facts.comparison = compareActivities([activity, ...others]);
   turnFacts = plan.facts;
 
   if (plan.needsClarification) {

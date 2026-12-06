@@ -399,7 +399,12 @@ export function fillStatedAges(x: Extraction, text: string): Extraction {
   const under = t.match(/\b(?:under|below|less than|younger than)\s+(\d{1,2})\b/) ?? t.match(/\b(\d{1,2})\s*(?:saal|sal|years?|yrs?)?\s*(?:se kam|se chhota|se chota|से कम)/);
   if (under) age = Number(under[1]) - 1;
   else {
-    const m = t.match(/\b(\d{1,2})\s*(?:-|\s)?(?:saal|sal|years?|yrs?|yo|y\/o|year-old|साल)\b/) ?? t.match(/\b(?:aged?|age is|umar|umr)\s*(\d{1,2})\b/) ?? t.match(/(\d{1,2})\s*साल/);
+    const m =
+      t.match(/\b(\d{1,2})\s*(?:-|\s)?(?:saal|sal|years?|yrs?|yo|y\/o|year-old|साल)\b/) ??
+      t.match(/\b(?:aged?|age is|umar|umr)\s*(\d{1,2})\b/) ??
+      t.match(/(\d{1,2})\s*साल/) ??
+      // "my son is 13", "beti 10 ki hai"
+      t.match(/\b(?:son|daughter|kid|child|nephew|niece|beta|beti|boy|girl|brother|sister)\s+(?:is\s+|hai\s+)?(?:only\s+|just\s+)?(\d{1,2})\b/);
     if (m) age = Number(m[1]);
   }
   // The model sometimes reads "15 year old" as 14 (it over-applies the "under N" rule): put the stated age back.

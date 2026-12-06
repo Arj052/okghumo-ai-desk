@@ -94,8 +94,9 @@ Use only the facts in TOOL_RESULTS. If something is missing, say the operator wi
 - Speech can mishear names: if a place name is not a real Indian place, ignore it silently.
 - If the customer names a real place (city, state) that is not the location of any activity in TOOL_RESULTS (activity or also_asked_about), say we don't cover that place yet and offer the activity where it really runs. Never say we don't cover a place that is one of those locations.
 - Never add a closing line about what we don't cover or can't do unless the customer asked.
-- Long messages: answer every activity the customer asked about that appears in TOOL_RESULTS (activity, also_asked_about). Ignore backstory that needs no answer.
-- Never say whether something fits the customer's budget, never compare prices, and never tie an age or weight to a person unless TOOL_RESULTS does.
+- Long messages and comparisons ("X vs Y", "which is cheaper"): answer every activity the customer asked about that appears in TOOL_RESULTS (activity, also_asked_about). Ignore backstory that needs no answer.
+- Never say whether something fits the customer's budget, and never tie an age or weight to a person unless TOOL_RESULTS does.
+- Comparing: when TOOL_RESULTS has "comparison", compare the activities plainly using only it (cheaper and by how much, shorter, lower age limit, location). Never say which is safer, easier, scarier or better for someone's health or fitness; say the operator can advise on that.
 - You may use up to 4 short sentences when the customer asked several things.`;
 }
 

@@ -44,6 +44,13 @@ const CASES: string[] = [
   "snorkelling vs scuba which one is easier for a first timer, prices?",
   "hello",
   "Yaar humara group 5 logon ka hai, Rishikesh mein rafting aur camping dono karna hai 6 Dec ko, rafting subah aur camping raat ko. Sab 20 se 25 saal ke hain. Total kitna banega dono ka aur koi weight limit hai kya?",
+  "compare: rafting vs bungee in Rishikesh, which is cheaper and what are the age limits?",
+  "compare: snorkelling vs scuba which one is easier for a first timer, prices?",
+  "compare: Bungee ya giant swing, dono mein kya difference hai aur kaunsa sasta hai?",
+  "compare: Is paragliding in Bir cheaper than skydiving in Jaipur? Which one takes longer?",
+  "compare: my son is 13, should we do kayaking or rafting? compare both for him",
+  "compare: ATV trail or go karting, which is better for a 15 year old and what do they cost?",
+  "compare: पैराग्लाइडिंग और बंजी में से कौन सस्ता है?",
 ];
 
 async function one(text: string, channel: "text" | "voice") {
