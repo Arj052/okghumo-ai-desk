@@ -13,7 +13,7 @@ import { speak, stopSpeaking, unlockAudio } from "@/lib/voice/player";
 type Lang = "en" | "hi" | "hinglish";
 type Card = { activity: string | null; lines: { label: string; amount_inr: number }[]; total_inr: number | null; hold: { when: string | null; seats: number | null } | null };
 type Ticket = { type: string; status: string } | null;
-type Msg = { id: string; role: "user" | "assistant"; text: string; lang: Lang; card?: Card | null; ticket?: Ticket; voice?: boolean };
+type Msg = { id: string; role: "user" | "assistant"; text: string; lang: Lang; card?: Card | null; ticket?: Ticket; voice?: boolean; sent?: "sending" | "sent" | "failed" };
 type Operator = { id: string; name: string; location: string };
 
 const rs = (n: number) => `₹${n.toLocaleString("en-IN")}`;
@@ -169,7 +169,11 @@ export function CustomerChat({
     setError("");
     setInput("");
     setFromVoice(false);
-    setMessages((m) => [...m, { id: uid(), role: "user", text, lang: "en", voice }]);
+    const myId = uid();
+    const mark = (sent: Msg["sent"]) => setMessages((m) => m.map((x) => (x.id === myId ? { ...x, sent } : x)));
+    setMessages((m) => [...m, { id: myId, role: "user", text, lang: "en", voice, sent: "sending" }]);
+    // Like a messaging app: tick once it has left the phone; switches to "Not sent" if the request fails.
+    setTimeout(() => setMessages((m) => m.map((x) => (x.id === myId && x.sent === "sending" ? { ...x, sent: "sent" } : x))), 700);
     setBusy(true);
     try {
       const res = await fetch("/api/chat", {
@@ -179,6 +183,7 @@ export function CustomerChat({
       });
       if (res.status === 401) throw new Error("Your session ended. Refresh the page to sign back in — your chat won't be sent twice.");
       if (!res.ok) throw new Error(res.status === 429 ? "Easy there — too many messages. Give it a sec." : "Network's being dramatic. Try again?");
+      mark("sent");
       const d = (await res.json()) as { conversation_id: string; reply: string; language: Lang; ticket: Ticket; card: Card | null };
       setConversationId(d.conversation_id);
       const reply: Msg = { id: uid(), role: "assistant", text: d.reply, lang: d.language ?? "en", card: d.card, ticket: d.ticket };
@@ -191,6 +196,7 @@ export function CustomerChat({
       // You spoke, so we speak back.
       if (voice) void speakMsg(reply);
     } catch (e) {
+      mark("failed");
       setError(e instanceof Error ? e.message : "Network's being dramatic. Try again?");
     } finally {
       setBusy(false);
@@ -321,6 +327,20 @@ export function CustomerChat({
                       {m.voice && <span className="mr-1.5 inline-flex align-[-2px] opacity-80"><Icon name="mic" className="size-3.5" /></span>}
                       {m.text}
                     </div>
+                    {m.role === "user" && m.sent && (
+                      <p className="mt-1 flex items-center justify-end gap-1 text-[11px] font-medium" aria-live="polite">
+                        {m.sent === "sending" && <span className="text-[#a1a1aa]">Sending…</span>}
+                        {m.sent === "sent" && (
+                          <>
+                            <span className="text-emerald-600">Sent</span>
+                            <svg viewBox="0 0 16 16" className="okg-tick size-4 rounded-full bg-emerald-500 p-0.5 text-white" fill="none" stroke="currentColor" strokeWidth={2.4} strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+                              <path d="M4 8.5l2.5 2.5L12 5.5" />
+                            </svg>
+                          </>
+                        )}
+                        {m.sent === "failed" && <span className="text-[#e85342]">Not sent</span>}
+                      </p>
+                    )}
                     {m.card && (m.card.lines.length > 0 || m.card.hold) && (
                       <div className="mt-2 overflow-hidden rounded-2xl border border-[#e4e4e7] bg-white text-sm">
                         <div className="flex items-center justify-between bg-[#0e2a30] px-4 py-2 text-[#fafaf9]">

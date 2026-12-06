@@ -236,3 +236,13 @@ body {
 @keyframes okg-spin { to { transform: rotate(360deg); } }
 .okg-spin { animation: okg-spin 90s linear infinite; }
 @media (prefers-reduced-motion: reduce) { .okg-spin { animation: none; } }
+
+/* Operator decision stamp */
+@keyframes okg-stamp-in { 0% { opacity: 0; transform: rotate(-8deg) scale(2.2); } 60% { opacity: 1; transform: rotate(-8deg) scale(0.92); } 100% { transform: rotate(-8deg) scale(1); } }
+.okg-stamp-in { animation: okg-stamp-in .45s cubic-bezier(.2,.8,.3,1.2) both; }
+/* Customer message sent tick */
+@keyframes okg-tick-draw { from { stroke-dashoffset: 16; } to { stroke-dashoffset: 0; } }
+@keyframes okg-tick-pop { 0% { transform: scale(0); } 70% { transform: scale(1.2); } 100% { transform: scale(1); } }
+.okg-tick { animation: okg-tick-pop .35s ease-out both; }
+.okg-tick path { stroke-dasharray: 16; animation: okg-tick-draw .35s .15s ease-out both; }
+@media (prefers-reduced-motion: reduce) { .okg-stamp-in, .okg-tick, .okg-tick path { animation: none; } }
