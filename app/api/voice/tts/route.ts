@@ -32,6 +32,8 @@ export async function POST(request: Request) {
           language_code: parsed.data.language === "en" ? "en-IN" : "hi-IN",
           model: config.sarvam.ttsModel,
           speaker: config.sarvam.ttsSpeaker,
+          // MP3 is a third of the WAV size: the reply starts sooner on mobile data.
+          output_audio_codec: "mp3",
         }),
         signal: AbortSignal.timeout(config.ai.timeoutMs),
       }).catch(() => null);
@@ -42,7 +44,7 @@ export async function POST(request: Request) {
     const data = (await res.json()) as { audios?: string[] };
     if (!data.audios?.length) return NextResponse.json({ error: "tts_failed" }, { status: 502 });
     // Separate WAV clips cannot be joined as base64; play the first (bulbul returns one for a short reply).
-    return new Response(Buffer.from(data.audios[0], "base64"), { headers: { "content-type": "audio/wav", "cache-control": "no-store" } });
+    return new Response(Buffer.from(data.audios[0], "base64"), { headers: { "content-type": "audio/mpeg", "cache-control": "no-store" } });
   } catch {
     return NextResponse.json({ error: "tts_failed" }, { status: 502 });
   }
