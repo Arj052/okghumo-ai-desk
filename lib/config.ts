@@ -20,7 +20,7 @@ export const config = {
     baseUrl: "https://api.sarvam.ai",
     sttModel: "saaras:v4",
     /** codemix keeps Hinglish as spoken (English words in Latin script, Hindi in Devanagari). */
-    sttMode: "codemix",
+    sttMode: "translit", // Latin script: Hinglish stays Hinglish and activity names stay in English
     /** Tried live: -conversations (no reasoning) missed activities; low reasoning misread intents. */
     chatModel: "sarvam-105b" as string,
     /** Phrasing replies: no reasoning, so it never runs out of tokens mid-reply (seen live). */

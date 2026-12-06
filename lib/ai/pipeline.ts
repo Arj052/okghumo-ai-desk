@@ -188,7 +188,16 @@ export async function runTurn(deps: TurnDeps, input: TurnInput): Promise<TurnRes
   const plan = planTurn({ extraction: x, activity, slots, today: deps.today, memory, customerName: input.customerName, operatorActivities: activities });
   await saveMemory(store, conv, x, customerMessageId);
   const others = alsoMentioned(text, activities, activity);
-  if (others.length) plan.facts.also_asked_about = others.map((o) => ({ name: o.name, price_inr: o.price_inr, price_unit: o.price_unit, rules: o.rules }));
+  const people = x.group_size ?? (x.group.length || null);
+  if (others.length)
+    plan.facts.also_asked_about = others.map((o) => ({
+      name: o.name,
+      price_inr: o.price_inr,
+      price_unit: o.price_unit,
+      // Totals are computed here so the composer never does maths (the validator blocks new numbers).
+      ...(o.price_inr != null && o.price_unit === "per_person" && people ? { total_for_group_inr: o.price_inr * people, group_size: people } : {}),
+      rules: o.rules,
+    }));
   turnFacts = plan.facts;
 
   if (plan.needsClarification) {
