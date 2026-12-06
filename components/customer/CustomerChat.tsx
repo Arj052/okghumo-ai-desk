@@ -97,7 +97,9 @@ export function CustomerChat({ name, operators, requests, activities }: { name: 
   const operator = operators.find((o) => o.id === operatorId);
   const picks = activities.filter((a) => a.operatorId === operatorId).sort((a, b) => PICKS.indexOf(b.id) - PICKS.indexOf(a.id)).slice(0, 4);
 
-  useEffect(() => endRef.current?.scrollIntoView({ block: "nearest", behavior: "smooth" }), [messages, busy]);
+  useEffect(() => {
+    if (messages.length) endRef.current?.scrollIntoView({ block: "nearest", behavior: "smooth" });
+  }, [messages, busy]);
   useEffect(() => {
     const f = inputRef.current;
     if (!f) return;

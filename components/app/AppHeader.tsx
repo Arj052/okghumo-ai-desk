@@ -44,17 +44,17 @@ async function UserArea() {
       {user ? (
         <>
           {user.role && (
-            <span className="rounded-full border border-rose-border bg-rose-soft px-3 py-1 text-sm font-semibold text-red">
+            <span className="hidden rounded-full border border-rose-border bg-rose-soft px-3 py-1 text-sm sm:inline font-semibold text-red">
               {user.role === "agency" ? "Travel agency" : user.role === "operator" ? "Operator" : "Customer"}
             </span>
           )}
           {user.role === "customer" && (
-            <Link href="/customer" className="min-h-10 content-center px-2 text-sm font-medium text-slate transition-colors hover:text-fg">
+            <Link href="/customer" className="hidden min-h-10 content-center px-2 sm:block text-sm font-medium text-slate transition-colors hover:text-fg">
               My desk
             </Link>
           )}
           {(user.role === "customer" || user.role === "agency") && (
-            <Link href="/customer/tickets" className="min-h-10 content-center px-2 text-sm font-medium text-slate transition-colors hover:text-fg">
+            <Link href="/customer/tickets" className="hidden min-h-10 content-center px-2 sm:block text-sm font-medium text-slate transition-colors hover:text-fg">
               My requests
             </Link>
           )}
