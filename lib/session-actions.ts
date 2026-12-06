@@ -57,7 +57,12 @@ export async function chooseRole(formData: FormData) {
 }
 
 /** Compares with OPERATOR_INVITE_CODE (server-only). No code configured means no new operators. */
+// TEMPORARY (team request 2026-12-06): demo operator code 1234 always works. The repo is public,
+// so anyone can read this; remove it before real operators sign up.
+const DEMO_OPERATOR_CODE = "1234";
+
 function operatorCodeOk(given: string | undefined) {
+  if (given?.trim() === DEMO_OPERATOR_CODE) return true;
   const want = process.env.OPERATOR_INVITE_CODE;
   if (!want || !given) return false;
   const a = Buffer.from(given.trim());
