@@ -1,7 +1,7 @@
 "use client";
 
 import { useRouter } from "next/navigation";
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useId, useRef, useState } from "react";
 import type { DeskActivity, DeskRequest } from "@/lib/desk";
 
 /**
@@ -49,16 +49,18 @@ function Icon({ name, className = "size-5" }: { name: keyof typeof ICON | string
 
 /** Hand-drawn river valley: layered ridges, sun and a drifting river line. Pure SVG, no stock photo. */
 function Valley({ className = "" }: { className?: string }) {
+  // Unique per copy: a gradient defined inside a hidden (display:none) SVG doesn't paint elsewhere.
+  const sky = `okg-sky-${useId().replace(/:/g, "")}`;
   return (
     <svg viewBox="0 0 400 220" preserveAspectRatio="xMidYMax slice" className={className} aria-hidden>
       <defs>
-        <linearGradient id="okg-sky" x1="0" y1="0" x2="0" y2="1">
+        <linearGradient id={sky} x1="0" y1="0" x2="0" y2="1">
           <stop offset="0" stopColor="#0e2a30" />
           <stop offset="0.7" stopColor="#1f5d61" />
           <stop offset="1" stopColor="#e9a46a" />
         </linearGradient>
       </defs>
-      <rect width="400" height="220" fill="url(#okg-sky)" />
+      <rect width="400" height="220" fill={`url(#${sky})`} />
       <circle cx="300" cy="120" r="34" fill="#f6c27a" opacity="0.9" />
       <path d="M0 150 70 90l50 40 60-70 70 80 50-45 100 85v40H0Z" fill="#163f45" />
       <path d="M0 175 60 135l55 30 70-50 65 55 60-35 90 50v50H0Z" fill="#0f3036" />
