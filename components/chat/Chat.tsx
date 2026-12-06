@@ -2,6 +2,8 @@
 
 import Link from "next/link";
 import { useEffect, useImperativeHandle, useRef, useState, type Ref } from "react";
+import type { ChatPlanCard } from "@/lib/chat/plans";
+import { PlanCard } from "./PlanCard";
 
 /**
  * Customer chat (brief 7.5 "Voice", section 9). Voice first: one large mic, record only after an
@@ -11,8 +13,19 @@ import { useEffect, useImperativeHandle, useRef, useState, type Ref } from "reac
  */
 
 type Operator = { id: string; name: string; location: string };
-type Msg = { role: "customer" | "ai"; text: string; lang?: "en" | "hi" | "hinglish"; ticket?: { type: string; status: string } | null };
+type Msg = { role: "customer" | "ai"; text: string; lang?: "en" | "hi" | "hinglish"; ticket?: { type: string; status: string } | null; cards?: ChatPlanCard[] };
 type Phase = "idle" | "asking" | "recording" | "transcribing" | "confirm" | "sending";
+
+interface SpeechRecognitionLike {
+  continuous: boolean;
+  interimResults: boolean;
+  lang: string;
+  onresult: ((e: { results: ArrayLike<{ isFinal: boolean; 0: { transcript: string } }> }) => void) | null;
+  onerror: ((e: { error: string }) => void) | null;
+  onend: (() => void) | null;
+  start: () => void;
+  stop: () => void;
+}
 
 const MAX_SECONDS = 30;
 const CHIPS = [
@@ -53,8 +66,12 @@ export function Chat({
   const [notice, setNotice] = useState<string | null>(null);
   const [chips, setChips] = useState(true);
   const [playing, setPlaying] = useState<number | null>(null);
+  const [autoSendVoice, setAutoSendVoice] = useState(true);
+  const [liveHeard, setLiveHeard] = useState("");
   const sttFails = useRef(0);
   const recorder = useRef<MediaRecorder | null>(null);
+  const recognitionRef = useRef<SpeechRecognitionLike | null>(null);
+  const liveHeardRef = useRef("");
   const chunks = useRef<Blob[]>([]);
   const tick = useRef<ReturnType<typeof setInterval> | null>(null);
   const endRef = useRef<HTMLDivElement | null>(null);
@@ -87,9 +104,9 @@ export function Chat({
         <ul className="grid gap-3 sm:grid-cols-2">
           {operators.map((o) => (
             <li key={o.id}>
-              <button type="button" onClick={() => setOperatorId(o.id)} className="w-full rounded-xl border-2 border-fg bg-white p-5 text-left hover:bg-mist">
-                <span className="block text-xl font-semibold">{o.name}</span>
-                <span className="text-lg text-fg/70">{o.location}</span>
+              <button type="button" onClick={() => setOperatorId(o.id)} className="w-full rounded-2xl border border-border bg-white p-5 text-left shadow-xs transition-all hover:-translate-y-0.5 hover:border-rose-border hover:bg-rose-soft/40">
+                <span className="block font-display text-lg font-bold text-fg">{o.name}</span>
+                <span className="text-sm text-slate">{o.location}</span>
               </button>
             </li>
           ))}
@@ -119,9 +136,9 @@ export function Chat({
       });
       if (res.status === 429) throw new Error("slow");
       if (!res.ok) throw new Error("fail");
-      const data = (await res.json()) as { conversation_id: string; reply: string; language: Msg["lang"]; show_chips: boolean; ticket: Msg["ticket"] };
+      const data = (await res.json()) as { conversation_id: string; reply: string; language: Msg["lang"]; show_chips: boolean; ticket: Msg["ticket"]; cards?: ChatPlanCard[] };
       setConversationId(data.conversation_id);
-      setMessages((m) => [...m, { role: "ai", text: data.reply, lang: data.language, ticket: data.ticket }]);
+      setMessages((m) => [...m, { role: "ai", text: data.reply, lang: data.language, ticket: data.ticket, cards: data.cards }]);
       setChips(data.show_chips);
     } catch (e) {
       setNotice(e instanceof Error && e.message === "slow" ? "Too many messages at once. Please wait a moment." : "Sorry, something went wrong. Please try again.");
@@ -132,8 +149,77 @@ export function Chat({
     }
   }
 
+  function getSpeechRecognition(): (new () => SpeechRecognitionLike) | null {
+    if (typeof window === "undefined") return null;
+    const w = window as unknown as { SpeechRecognition?: new () => SpeechRecognitionLike; webkitSpeechRecognition?: new () => SpeechRecognitionLike };
+    return w.SpeechRecognition ?? w.webkitSpeechRecognition ?? null;
+  }
+
   async function startRecording() {
     setNotice(null);
+    setLiveHeard("");
+    liveHeardRef.current = "";
+
+    const SR = getSpeechRecognition();
+    if (SR) {
+      try {
+        const rec = new SR();
+        rec.continuous = true;
+        rec.interimResults = true;
+        rec.lang = "en-IN";
+        rec.onresult = (e) => {
+          let full = "";
+          let hasFinal = false;
+          for (let i = 0; i < e.results.length; i++) {
+            const r = e.results[i];
+            full += r[0].transcript;
+            if (r.isFinal) hasFinal = true;
+          }
+          const clean = full.trim();
+          liveHeardRef.current = clean;
+          setLiveHeard(clean);
+          if (hasFinal && autoSendVoice && clean) {
+            rec.stop();
+          }
+        };
+        rec.onerror = (e) => {
+          if (e.error === "not-allowed" || e.error === "service-not-allowed") {
+            setPhase("idle");
+            setNotice("The microphone is blocked. You can allow it in your browser settings, or type instead.");
+          }
+        };
+        rec.onend = () => {
+          stopTimer();
+          recognitionRef.current = null;
+          const captured = liveHeardRef.current.trim();
+          setLiveHeard("");
+          if (captured) {
+            if (autoSendVoice) {
+              void send(captured, "voice");
+            } else {
+              setTranscript(captured);
+              setPhase("confirm");
+            }
+          } else {
+            setPhase("idle");
+          }
+        };
+        recognitionRef.current = rec;
+        rec.start();
+        setSeconds(0);
+        setPhase("recording");
+        tick.current = setInterval(() => {
+          setSeconds((s) => {
+            if (s + 1 >= MAX_SECONDS) stopRecording();
+            return s + 1;
+          });
+        }, 1000);
+        return;
+      } catch {
+        // Fall through to MediaRecorder + /api/voice/stt
+      }
+    }
+
     if (!navigator.mediaDevices?.getUserMedia || typeof MediaRecorder === "undefined") {
       setNotice("Voice isn't supported in this browser. Please type instead.");
       return;
@@ -169,6 +255,10 @@ export function Chat({
 
   function stopRecording() {
     stopTimer();
+    if (recognitionRef.current) {
+      recognitionRef.current.stop();
+      return;
+    }
     if (recorder.current?.state === "recording") recorder.current.stop();
   }
 
@@ -191,8 +281,12 @@ export function Chat({
       if (!res.ok) throw new Error();
       const data = (await res.json()) as { transcript: string };
       sttFails.current = 0;
-      setTranscript(data.transcript);
-      setPhase("confirm");
+      if (autoSendVoice && data.transcript.trim()) {
+        await send(data.transcript.trim(), "voice");
+      } else {
+        setTranscript(data.transcript);
+        setPhase("confirm");
+      }
     } catch {
       sttFails.current += 1;
       setPhase("idle");
@@ -228,52 +322,64 @@ export function Chat({
     <section className="grid gap-4">
       <div className="flex flex-wrap items-center justify-between gap-3">
         <div>
-          <h2 className="text-xl font-semibold">{operator.name}</h2>
-          <p className="text-base text-slate">{operator.location}</p>
+          <h2 className="font-display text-lg font-bold text-fg">{operator.name}</h2>
+          <p className="text-sm text-slate">{operator.location}</p>
         </div>
-        <button type="button" onClick={() => { setOperatorId(null); setMessages([]); setConversationId(null); }} className="min-h-11 rounded-lg border border-fg/40 px-3 text-base hover:bg-mist">
+        <button type="button" onClick={() => { setOperatorId(null); setMessages([]); setConversationId(null); }} className="min-h-9 rounded-full border border-border bg-white px-3.5 text-sm font-medium text-fg transition-colors hover:bg-mist">
           Change operator
         </button>
       </div>
-      <p className="text-sm text-slate">Demo with sample data. No real payments.</p>
+      <p className="text-xs text-slate">Demo with sample data. No real payments.</p>
 
       <ol className="grid gap-3" aria-live="polite">
-        {messages.length === 0 && <li className="text-lg text-slate">{intro ?? "Ask about an activity, a date, prices, or age and weight rules."}</li>}
+        {messages.length === 0 && <li className="text-base text-slate">{intro ?? "Ask about an activity, a date, prices, or age and weight rules."}</li>}
         {messages.map((m, i) => (
           <li key={i} className={m.role === "customer" ? "justify-self-end" : "justify-self-start"}>
-            <div className={`max-w-[36rem] rounded-2xl px-4 py-3 ${m.role === "customer" ? "bg-fg text-bg" : "border border-fg/20 bg-white"}`}>
-              <p className="text-lg leading-relaxed">{m.text}</p>
+            <div className={`max-w-[36rem] rounded-2xl px-4 py-3 ${m.role === "customer" ? "bg-red text-white shadow-xs" : "border border-border bg-mist/60 text-fg"}`}>
+              <p className="text-base leading-relaxed">{m.text}</p>
               {m.role === "ai" && m.ticket && TICKET_NOTE[m.ticket.status] && (
-                <p className="mt-2 text-lg font-semibold">
+                <p className="mt-2 text-sm font-semibold text-fg">
                   {m.ticket.status === "needs_human" ? "📞 " : "⏳ "}
                   {TICKET_NOTE[m.ticket.status]}{" "}
-                  <Link href="/customer/tickets" className="underline">
+                  <Link href="/customer/tickets" className="text-red underline">
                     My requests
                   </Link>
                 </p>
               )}
+              {m.role === "ai" && m.cards && m.cards.length > 0 && (
+                <div className="mt-2 grid gap-2">
+                  {m.cards.map((card) => (
+                    <PlanCard
+                      key={card.activityId}
+                      card={card}
+                      onSelectActivity={(prompt, opId) => void send(prompt, "text", opId)}
+                      onPaid={(summary) => setMessages((prev) => [...prev, { role: "customer", text: summary }])}
+                    />
+                  ))}
+                </div>
+              )}
               {m.role === "ai" && (
-                <button type="button" onClick={() => play(i, m)} disabled={playing !== null} className="mt-2 min-h-11 rounded-lg px-2 text-base text-slate underline hover:text-fg disabled:opacity-50">
+                <button type="button" onClick={() => play(i, m)} disabled={playing !== null} className="mt-2 min-h-8 rounded-lg px-1.5 text-xs font-medium text-slate underline hover:text-fg disabled:opacity-50">
                   {playing === i ? "Playing…" : "Listen"}
                 </button>
               )}
             </div>
           </li>
         ))}
-        {phase === "sending" && <li className="text-base text-slate">Thinking…</li>}
+        {phase === "sending" && <li className="text-sm text-slate">Thinking…</li>}
       </ol>
       <div ref={endRef} />
 
       {notice && (
-        <p role="alert" className="rounded-md border-2 border-[#dc3c3d] bg-[#fde8e8] px-4 py-3 text-lg font-semibold text-[#8a1c1c]">
+        <p role="alert" className="rounded-xl border border-rose-border bg-rose-soft px-4 py-3 text-sm font-semibold text-red">
           {notice}
         </p>
       )}
 
       {chips && phase === "idle" && (
-        <div className="flex flex-wrap gap-3">
+        <div className="flex flex-wrap gap-2">
           {CHIPS.map((c) => (
-            <button key={c.label} type="button" onClick={() => send(c.text, "text")} className="min-h-11 rounded-full border border-fg/40 bg-white px-4 text-base hover:border-fg">
+            <button key={c.label} type="button" onClick={() => send(c.text, "text")} className="min-h-9 rounded-full border border-border bg-white px-3.5 text-sm font-medium text-fg transition-colors hover:border-rose-border hover:bg-rose-soft hover:text-red">
               {c.label}
             </button>
           ))}
@@ -281,16 +387,16 @@ export function Chat({
       )}
 
       {phase === "confirm" ? (
-        <div className="grid gap-3 rounded-xl border-2 border-fg bg-white p-4">
-          <label className="grid gap-2 text-base font-semibold">
+        <div className="grid gap-3 rounded-2xl border border-border bg-white p-4 shadow-xs">
+          <label className="grid gap-2 text-sm font-semibold text-fg">
             Did I hear you right?
-            <textarea value={transcript} onChange={(e) => setTranscript(e.target.value)} maxLength={1000} rows={2} className="rounded-lg border-2 border-fg/40 p-3 text-lg font-normal" />
+            <textarea value={transcript} onChange={(e) => setTranscript(e.target.value)} maxLength={1000} rows={2} className="rounded-xl border border-border p-3 text-base font-normal outline-none focus:border-red" />
           </label>
           <div className="flex flex-wrap gap-2">
-            <button type="button" onClick={() => send(transcript, "voice")} className="min-h-12 rounded-lg bg-fg px-5 text-lg font-semibold text-bg">
+            <button type="button" onClick={() => send(transcript, "voice")} className="min-h-10 rounded-full bg-red px-5 text-sm font-semibold text-white shadow-xs">
               Send
             </button>
-            <button type="button" onClick={() => { setTranscript(""); void startRecording(); }} className="min-h-12 rounded-lg border-2 border-fg px-5 text-lg">
+            <button type="button" onClick={() => { setTranscript(""); void startRecording(); }} className="min-h-10 rounded-full border border-border px-5 text-sm font-medium">
               Record again
             </button>
           </div>
@@ -323,7 +429,7 @@ export function Chat({
               rows={1}
               disabled={phase === "recording"}
               placeholder={phase === "recording" ? "Listening…" : "Type a message"}
-              className="min-h-14 min-w-0 flex-1 resize-none rounded-xl border-2 border-fg/40 bg-white px-4 py-3 text-lg focus:border-fg"
+              className="min-h-12 min-w-0 flex-1 resize-none rounded-xl border border-border bg-white px-4 py-3 text-base outline-none focus:border-red focus:ring-2 focus:ring-red/15"
             />
             <button
               type="button"
@@ -331,30 +437,44 @@ export function Chat({
               disabled={busy}
               aria-pressed={phase === "recording"}
               aria-label={phase === "recording" ? "Stop recording" : "Speak your message"}
-              className={`grid size-14 shrink-0 place-items-center rounded-xl border-2 border-fg disabled:opacity-50 ${phase === "recording" ? "animate-mic bg-red text-white" : "bg-white text-fg hover:bg-mist"}`}
+              className={`grid size-12 shrink-0 place-items-center rounded-xl border transition-colors disabled:opacity-50 ${phase === "recording" ? "animate-mic border-red bg-red text-white" : "border-border bg-white text-fg hover:border-rose-border hover:bg-rose-soft hover:text-red"}`}
             >
               {phase === "recording" ? (
-                <span className="block size-5 rounded-sm bg-white" aria-hidden="true" />
+                <span className="block size-4 rounded-sm bg-white" aria-hidden="true" />
               ) : (
-                <svg viewBox="0 0 24 24" className="size-7" fill="none" stroke="currentColor" strokeWidth={2} aria-hidden="true">
+                <svg viewBox="0 0 24 24" className="size-6" fill="none" stroke="currentColor" strokeWidth={2} aria-hidden="true">
                   <rect x="9" y="3" width="6" height="11" rx="3" />
                   <path d="M5 11a7 7 0 0 0 14 0M12 18v3" strokeLinecap="round" />
                 </svg>
               )}
             </button>
-            <button type="submit" disabled={busy || phase === "recording" || !typed.trim()} className="min-h-14 shrink-0 rounded-xl bg-fg px-5 text-lg font-semibold text-bg disabled:opacity-40">
+            <button type="submit" disabled={busy || phase === "recording" || !typed.trim()} className="min-h-12 shrink-0 rounded-xl bg-red px-5 text-base font-semibold text-white shadow-xs transition-all hover:brightness-105 disabled:opacity-40">
               Send
             </button>
           </div>
-          <p className="min-h-6 text-base text-slate" aria-live="polite">
-            {phase === "recording"
-              ? `Recording… ${MAX_SECONDS - seconds}s left. Tap the square to stop.`
-              : phase === "transcribing"
-                ? "Turning your voice into text…"
-                : phase === "asking"
-                  ? "Allow the microphone. We only keep the text, never the audio."
-                  : "Type, or tap the mic and speak in English, Hindi or Hinglish."}
-          </p>
+          <div className="flex flex-wrap items-center justify-between gap-2 text-xs text-slate">
+            <p className="min-h-5" aria-live="polite">
+              {phase === "recording"
+                ? liveHeard
+                  ? `Hearing: "${liveHeard}" (${MAX_SECONDS - seconds}s)`
+                  : `Listening… ${MAX_SECONDS - seconds}s left. Speak naturally or tap stop.`
+                : phase === "transcribing"
+                  ? "Turning your voice into text…"
+                  : phase === "asking"
+                    ? "Allow the microphone. We only keep the text, never the audio."
+                    : "Type, or tap the mic and speak in English, Hindi or Hinglish."}
+            </p>
+            <button
+              type="button"
+              onClick={() => setAutoSendVoice((v) => !v)}
+              aria-pressed={autoSendVoice}
+              className={`rounded-full border px-2.5 py-0.5 text-[11px] font-semibold transition-colors ${
+                autoSendVoice ? "border-rose-border bg-rose-soft text-red" : "border-border bg-white text-slate"
+              }`}
+            >
+              {autoSendVoice ? "⚡ Auto-send voice: ON" : "Auto-send voice: OFF"}
+            </button>
+          </div>
         </form>
       )}
     </section>

@@ -37,12 +37,12 @@ export function LiveRefresh({ operatorId, labels }: { operatorId: string; labels
   }, [operatorId, router]);
 
   return (
-    <div className="flex items-center gap-3 text-base" aria-live="polite">
-      <span className={`inline-flex items-center gap-2 rounded-full border-2 px-3 py-1 font-semibold ${live ? "border-[#0aac23] text-[#0b5c18]" : "border-fg/40 text-fg/70"}`}>
-        <span className={`h-2.5 w-2.5 rounded-full ${live ? "animate-pulse bg-[#0aac23]" : "bg-fg/40"}`} aria-hidden="true" />
+    <div className="flex items-center gap-3 text-sm" aria-live="polite">
+      <span className={`inline-flex items-center gap-2 rounded-full border px-3 py-1 font-semibold ${live ? "border-emerald-200 bg-emerald-50 text-emerald-700" : "border-border bg-mist text-slate"}`}>
+        <span className={`h-2 w-2 rounded-full ${live ? "animate-pulse bg-emerald-500" : "bg-slate/40"}`} aria-hidden="true" />
         {live ? labels.live : labels.connecting}
       </span>
-      <span className="text-fg/70">
+      <span className="text-slate">
         {labels.lastUpdated}: {updated.toLocaleTimeString("en-IN", { hour: "2-digit", minute: "2-digit", timeZone: "Asia/Kolkata" })}
       </span>
     </div>

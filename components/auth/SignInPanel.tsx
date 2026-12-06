@@ -73,7 +73,7 @@ export function SignInPanel({ next, error }: { next: string; error: string | nul
         <span className="h-0.5 flex-1 bg-fg/20" /> or <span className="h-0.5 flex-1 bg-fg/20" />
       </div>
 
-      <div role="tablist" aria-label="Sign in with" className="grid grid-cols-2 gap-2 rounded-2xl bg-mist p-1.5">
+      <div role="tablist" aria-label="Sign in with" className="grid grid-cols-2 gap-1.5 rounded-full border border-border bg-mist p-1">
         {(["phone", "email"] as const).map((c) => (
           <button
             key={c}
@@ -81,7 +81,7 @@ export function SignInPanel({ next, error }: { next: string; error: string | nul
             type="button"
             aria-selected={channel === c}
             onClick={() => { setChannel(c); setValue(""); setMsg(null); }}
-            className={`min-h-12 rounded-xl text-lg font-bold ${channel === c ? "border-2 border-fg bg-white" : "text-slate"}`}
+            className={`min-h-11 rounded-full text-base font-semibold transition-all ${channel === c ? "bg-white text-fg shadow-xs" : "text-slate hover:text-fg"}`}
           >
             {c === "phone" ? "📱 Phone" : "✉️ Email"}
           </button>
@@ -89,10 +89,10 @@ export function SignInPanel({ next, error }: { next: string; error: string | nul
       </div>
 
       <form onSubmit={submit} className="grid gap-4" noValidate>
-        <label className="grid gap-2 text-lg font-semibold">
+        <label className="grid gap-2 text-base font-semibold text-fg">
           {channel === "phone" ? "Mobile number" : "Email address"}
-          <span className="flex min-h-14 items-center rounded-xl border-2 border-fg bg-white focus-within:outline-2 focus-within:outline-red">
-          {channel === "phone" && <span className="pl-4 text-xl font-bold text-slate" aria-hidden="true">+91</span>}
+          <span className="flex min-h-13 items-center rounded-xl border border-border bg-white transition-colors focus-within:border-red focus-within:ring-2 focus-within:ring-red/15">
+          {channel === "phone" && <span className="pl-4 text-lg font-semibold text-slate" aria-hidden="true">+91</span>}
           <input
             type={channel === "phone" ? "tel" : "email"}
             inputMode={channel === "phone" ? "tel" : "email"}
@@ -102,18 +102,18 @@ export function SignInPanel({ next, error }: { next: string; error: string | nul
             placeholder={channel === "phone" ? "98765 43210" : "you@gmail.com"}
             maxLength={254}
             required
-            className="min-h-13 w-full min-w-0 bg-transparent px-3 text-xl font-normal outline-none"
+            className="min-h-12 w-full min-w-0 bg-transparent px-3 text-lg font-normal outline-none"
           />
           </span>
         </label>
         {mode === "password" && (
-          <label className="grid gap-2 text-lg font-semibold">
+          <label className="grid gap-2 text-base font-semibold text-fg">
             Password
-            <input type="password" autoComplete="current-password" value={password} onChange={(e) => setPassword(e.target.value)} maxLength={200} required className="min-h-14 rounded-xl border-2 border-fg bg-white px-4 text-xl font-normal" />
+            <input type="password" autoComplete="current-password" value={password} onChange={(e) => setPassword(e.target.value)} maxLength={200} required className="min-h-13 rounded-xl border border-border bg-white px-4 text-lg font-normal outline-none focus:border-red focus:ring-2 focus:ring-red/15" />
           </label>
         )}
-        {msg && <p role="alert" className="rounded-xl border-2 border-red bg-[#fde8e8] px-4 py-3 text-lg font-semibold text-[#8a1c1c]">{msg}</p>}
-        <button type="submit" disabled={busy || !value.trim() || (mode === "password" && !password)} className="min-h-14 rounded-2xl border-2 border-fg bg-fg px-6 text-xl font-bold text-bg disabled:opacity-50">
+        {msg && <p role="alert" className="rounded-xl border border-rose-border bg-rose-soft px-4 py-3 text-base font-semibold text-red">{msg}</p>}
+        <button type="submit" disabled={busy || !value.trim() || (mode === "password" && !password)} className="min-h-13 rounded-full bg-red px-6 text-lg font-semibold text-white shadow-sm transition-all hover:brightness-105 disabled:opacity-50">
           {busy ? "Please wait…" : mode === "password" ? "Sign in" : "Send code"}
         </button>
         <button type="button" onClick={() => { setMode(mode === "code" ? "password" : "code"); setMsg(null); }} className="min-h-12 justify-self-start text-lg underline">
@@ -182,19 +182,19 @@ function OtpDialog({ channel, identifier, demo, next, onClose, onResend }: { cha
   }
 
   return (
-    <div className="fixed inset-0 z-50 flex items-center justify-center bg-fg/60 p-4" onMouseDown={(e) => e.target === e.currentTarget && onClose()}>
-      <div ref={box} role="dialog" aria-modal="true" aria-labelledby="otp-title" className="max-h-[calc(100dvh-2rem)] w-full max-w-md overflow-y-auto rounded-2xl border-2 border-fg bg-white p-6">
-        <h2 id="otp-title" className="font-display text-3xl">Enter your code</h2>
-        <p className="mt-1 text-lg break-words text-slate">
+    <div className="fixed inset-0 z-50 flex items-center justify-center bg-fg/40 p-4 backdrop-blur-xs" onMouseDown={(e) => e.target === e.currentTarget && onClose()}>
+      <div ref={box} role="dialog" aria-modal="true" aria-labelledby="otp-title" className="max-h-[calc(100dvh-2rem)] w-full max-w-md overflow-y-auto rounded-2xl border border-border bg-white p-6 shadow-xl animate-pop-in">
+        <h2 id="otp-title" className="font-display text-2xl font-bold text-fg">Enter your code</h2>
+        <p className="mt-1 text-base break-words text-slate">
           We sent a 4-digit code to <strong className="text-fg">{identifier}</strong>
         </p>
         {demo && (
-          <p className="mt-4 rounded-2xl border-2 border-dashed border-fg bg-lime p-3 text-lg">
-            <strong>Demo:</strong> SMS and email aren&apos;t connected yet. Your code is <strong className="font-mono text-2xl tracking-widest">{demo}</strong>
+          <p className="mt-4 rounded-xl border border-dashed border-rose-border bg-rose-soft p-3 text-base text-fg">
+            <strong>Demo:</strong> SMS and email aren&apos;t connected yet. Your code is <strong className="font-mono text-xl tracking-widest text-red">{demo}</strong>
           </p>
         )}
         <form onSubmit={verify} className="mt-5" noValidate>
-          <label htmlFor="otp-code" className="mb-1 block text-lg font-semibold">4-digit code</label>
+          <label htmlFor="otp-code" className="mb-1.5 block text-base font-semibold text-fg">4-digit code</label>
           <input
             ref={input}
             id="otp-code"
@@ -207,10 +207,10 @@ function OtpDialog({ channel, identifier, demo, next, onClose, onResend }: { cha
               setCode(e.target.value.replace(/\D/g, "").slice(0, 4));
               setMsg(null);
             }}
-            className="min-h-16 w-full rounded-2xl border-2 border-fg bg-bg text-center font-mono text-4xl font-bold tracking-[0.6em]"
+            className="min-h-14 w-full rounded-xl border border-border bg-mist text-center font-mono text-3xl font-bold tracking-[0.5em] outline-none focus:border-red focus:bg-white focus:ring-2 focus:ring-red/15"
           />
-          <p role="alert" className="mt-2 min-h-7 text-lg font-semibold text-[#8a1c1c]">{msg}</p>
-          <button type="submit" disabled={busy || code.length !== 4} className="min-h-14 w-full rounded-2xl border-2 border-fg bg-fg text-xl font-bold text-bg disabled:opacity-50">
+          <p role="alert" className="mt-2 min-h-6 text-sm font-semibold text-red">{msg}</p>
+          <button type="submit" disabled={busy || code.length !== 4} className="min-h-12 w-full rounded-full bg-red text-lg font-semibold text-white shadow-sm transition-all hover:brightness-105 disabled:opacity-50">
             {busy ? "Checking…" : "Verify"}
           </button>
         </form>

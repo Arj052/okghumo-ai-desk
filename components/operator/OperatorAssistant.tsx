@@ -40,6 +40,8 @@ export function OperatorAssistant({ lang, briefing }: { lang: Lang; briefing: st
   const [notice, setNotice] = useState<string | null>(null);
   const [seconds, setSeconds] = useState(0);
   const recorder = useRef<MediaRecorder | null>(null);
+  const recognitionRef = useRef<{ continuous: boolean; interimResults: boolean; lang: string; onresult: ((e: { results: ArrayLike<{ isFinal: boolean; 0: { transcript: string } }> }) => void) | null; onerror: (() => void) | null; onend: (() => void) | null; start: () => void; stop: () => void } | null>(null);
+  const liveHeardRef = useRef("");
   const chunks = useRef<Blob[]>([]);
   const tick = useRef<ReturnType<typeof setInterval> | null>(null);
   const listRef = useRef<HTMLOListElement | null>(null);
@@ -79,6 +81,55 @@ export function OperatorAssistant({ lang, briefing }: { lang: Lang; briefing: st
 
   async function startRecording() {
     setNotice(null);
+    liveHeardRef.current = "";
+    const w = typeof window !== "undefined" ? (window as unknown as { SpeechRecognition?: new () => NonNullable<typeof recognitionRef.current>; webkitSpeechRecognition?: new () => NonNullable<typeof recognitionRef.current> }) : null;
+    const SR = w?.SpeechRecognition ?? w?.webkitSpeechRecognition;
+    if (SR) {
+      try {
+        const rec = new SR();
+        rec.continuous = true;
+        rec.interimResults = true;
+        rec.lang = lang === "hi" ? "hi-IN" : "en-IN";
+        rec.onresult = (e) => {
+          let full = "";
+          let hasFinal = false;
+          for (let i = 0; i < e.results.length; i++) {
+            const r = e.results[i];
+            full += r[0].transcript;
+            if (r.isFinal) hasFinal = true;
+          }
+          liveHeardRef.current = full.trim();
+          if (hasFinal && liveHeardRef.current) rec.stop();
+        };
+        rec.onerror = () => {
+          setPhase("idle");
+          setKeyboard(true);
+          setNotice(L.noMic);
+        };
+        rec.onend = () => {
+          stopTimer();
+          recognitionRef.current = null;
+          const captured = liveHeardRef.current.trim();
+          setPhase("idle");
+          if (captured) void ask(captured);
+          else setNotice(L.heardNothing);
+        };
+        recognitionRef.current = rec;
+        rec.start();
+        setSeconds(0);
+        setPhase("recording");
+        tick.current = setInterval(() => {
+          setSeconds((s) => {
+            if (s + 1 >= MAX_SECONDS) stopRecording();
+            return s + 1;
+          });
+        }, 1000);
+        return;
+      } catch {
+        // Fall through to MediaRecorder
+      }
+    }
+
     if (!navigator.mediaDevices?.getUserMedia || typeof MediaRecorder === "undefined") {
       setKeyboard(true);
       setNotice(L.noMic);
@@ -116,6 +167,10 @@ export function OperatorAssistant({ lang, briefing }: { lang: Lang; briefing: st
 
   function stopRecording() {
     stopTimer();
+    if (recognitionRef.current) {
+      recognitionRef.current.stop();
+      return;
+    }
     if (recorder.current?.state === "recording") recorder.current.stop();
   }
 
@@ -145,83 +200,101 @@ export function OperatorAssistant({ lang, briefing }: { lang: Lang; briefing: st
   const status = phase === "recording" ? `${L.stop} (${MAX_SECONDS - seconds}s)` : phase === "transcribing" ? L.hearing : phase === "thinking" ? L.thinking : L.tap;
 
   return (
-    <section aria-labelledby="assistant-title" className="flex flex-col overflow-hidden rounded-2xl border-2 border-fg bg-white">
-      <h2 id="assistant-title" className="border-b-2 border-fg bg-fg px-5 py-3 text-2xl font-semibold text-bg">
-        {L.title}
-      </h2>
+    <section aria-labelledby="assistant-title" className="flex flex-col overflow-hidden rounded-2xl border border-border bg-white shadow-sm">
+      <div className="flex items-center justify-between border-b border-border bg-bg-soft px-6 py-4">
+        <h2 id="assistant-title" className="font-display text-xl font-bold text-fg">
+          {L.title}
+        </h2>
+        <span className="text-xs font-medium text-slate">Voice &amp; text</span>
+      </div>
 
-      <ol ref={listRef} aria-live="polite" className="grid max-h-[50vh] min-h-56 gap-3 overflow-y-auto p-4 sm:p-5">
+      <ol ref={listRef} aria-live="polite" className="grid min-h-[46vh] max-h-[58vh] content-start gap-3.5 overflow-y-auto p-5 sm:p-6">
         {messages.map((m, i) => (
           <li key={i} className={m.from === "you" ? "justify-self-end" : "justify-self-start"}>
-            <p className={`max-w-[40rem] rounded-2xl border-2 border-fg px-4 py-3 text-xl leading-snug ${m.from === "you" ? "bg-fg text-bg" : "bg-mist"}`}>{m.text}</p>
+            <p className={`max-w-[44rem] rounded-2xl px-4 py-3 text-base leading-relaxed sm:text-lg ${m.from === "you" ? "bg-fg text-white" : "border border-border bg-mist text-fg"}`}>
+              {m.text}
+            </p>
           </li>
         ))}
-        {phase === "thinking" && <li className="text-lg text-slate">{L.thinking}</li>}
+        {phase === "thinking" && <li className="text-base text-slate">{L.thinking}</li>}
       </ol>
 
       {notice && (
-        <p role="alert" className="mx-4 rounded-xl border-2 border-red bg-[#fde8e8] px-4 py-2 text-lg font-semibold text-[#8a1c1c]">
+        <p role="alert" className="mx-5 mb-2 rounded-xl border border-rose-border bg-rose-soft px-4 py-2.5 text-sm font-medium text-red">
           {notice}
         </p>
       )}
 
-      <div className="flex flex-wrap gap-2 px-4 pt-3">
+      <div className="flex flex-wrap gap-2 border-t border-border bg-white px-5 pt-3.5">
         {L.chips.map((c) => (
-          <button key={c} type="button" disabled={busy || phase === "recording"} onClick={() => ask(c)} className="min-h-12 rounded-full border-2 border-fg bg-white px-4 text-lg hover:bg-lime disabled:opacity-50">
+          <button
+            key={c}
+            type="button"
+            disabled={busy || phase === "recording"}
+            onClick={() => ask(c)}
+            className="min-h-9 rounded-full border border-border bg-mist/60 px-4 text-sm font-medium text-fg transition-colors hover:border-rose-border hover:bg-rose-soft hover:text-red disabled:opacity-50"
+          >
             {c}
           </button>
         ))}
       </div>
 
-      <div className="mt-3 border-t-2 border-fg p-4">
-        {keyboard && (
-          <form
-            onSubmit={(e) => {
-              e.preventDefault();
-              const t = typed;
-              setTyped("");
-              void ask(t);
-            }}
-            className="mb-4 flex gap-2"
-          >
-            <label htmlFor="op-ask" className="sr-only">
-              {L.placeholder}
-            </label>
-            <input id="op-ask" value={typed} onChange={(e) => setTyped(e.target.value)} maxLength={500} placeholder={L.placeholder} className="min-h-14 min-w-0 flex-1 rounded-xl border-2 border-fg px-4 text-xl" />
-            <button type="submit" disabled={busy || !typed.trim()} className="min-h-14 rounded-xl bg-fg px-5 text-xl font-semibold text-bg disabled:opacity-50">
+      {/* Big bottom input bar with large mic icon on the right */}
+      <div className="p-5 pt-3.5">
+        <form
+          onSubmit={(e) => {
+            e.preventDefault();
+            const t = typed;
+            setTyped("");
+            void ask(t);
+          }}
+          className="flex items-center gap-3"
+        >
+          <label htmlFor="op-ask" className="sr-only">
+            {L.placeholder}
+          </label>
+          <input
+            id="op-ask"
+            value={typed}
+            onChange={(e) => setTyped(e.target.value)}
+            maxLength={500}
+            disabled={phase === "recording"}
+            placeholder={phase === "recording" ? status : L.placeholder}
+            className="min-h-14 min-w-0 flex-1 rounded-2xl border border-border bg-mist/50 px-5 text-lg text-fg outline-none transition-colors focus:border-red focus:bg-white"
+          />
+          {typed.trim() && (
+            <button
+              type="submit"
+              disabled={busy}
+              className="min-h-14 shrink-0 rounded-2xl bg-fg px-6 text-base font-semibold text-white transition-colors hover:bg-teal disabled:opacity-50"
+            >
               {L.send}
             </button>
-          </form>
-        )}
-        <div className="grid grid-cols-[1fr_auto_1fr] items-center gap-3">
-          <button type="button" onClick={() => setKeyboard((k) => !k)} aria-pressed={keyboard} className="min-h-14 justify-self-start rounded-xl border-2 border-fg px-4 text-lg font-semibold hover:bg-mist">
-            <span aria-hidden="true">{keyboard ? "🎙️ " : "⌨️ "}</span>
-            {keyboard ? L.mic : L.type}
+          )}
+          <button
+            type="button"
+            onClick={phase === "recording" ? stopRecording : startRecording}
+            disabled={busy}
+            aria-pressed={phase === "recording"}
+            aria-label={phase === "recording" ? L.stop : L.tap}
+            title={status}
+            className={`grid size-16 shrink-0 place-items-center rounded-2xl text-white shadow-md transition-transform active:scale-95 disabled:opacity-60 sm:size-18 ${
+              phase === "recording" ? "animate-mic bg-fg" : "bg-red hover:brightness-105"
+            }`}
+          >
+            {phase === "recording" ? (
+              <span className="block size-6 rounded-sm bg-white" aria-hidden="true" />
+            ) : (
+              <svg viewBox="0 0 24 24" className="size-8" fill="none" stroke="currentColor" strokeWidth={2.2} aria-hidden="true">
+                <rect x="9" y="3" width="6" height="11" rx="3" fill="currentColor" />
+                <path d="M5 11a7 7 0 0 0 14 0M12 18v3" strokeLinecap="round" />
+              </svg>
+            )}
           </button>
-          <div className="flex flex-col items-center gap-2">
-            <button
-              type="button"
-              onClick={phase === "recording" ? stopRecording : startRecording}
-              disabled={busy}
-              aria-pressed={phase === "recording"}
-              aria-label={phase === "recording" ? L.stop : L.tap}
-              className={`grid size-28 place-items-center rounded-full border-4 border-fg text-white transition-transform active:scale-95 disabled:opacity-60 sm:size-32 ${phase === "recording" ? "animate-mic bg-fg" : "bg-red"}`}
-            >
-              {phase === "recording" ? (
-                <span className="block size-10 rounded-md bg-white" aria-hidden="true" />
-              ) : (
-                <svg viewBox="0 0 24 24" className="size-14" fill="none" stroke="currentColor" strokeWidth={2.2} aria-hidden="true">
-                  <rect x="9" y="3" width="6" height="11" rx="3" fill="currentColor" />
-                  <path d="M5 11a7 7 0 0 0 14 0M12 18v3" strokeLinecap="round" />
-                </svg>
-              )}
-            </button>
-            <span className="text-center text-lg font-bold" aria-live="polite">
-              {status}
-            </span>
-          </div>
-          <span />
-        </div>
+        </form>
+        <p className="mt-2 text-right text-xs font-medium text-slate" aria-live="polite">
+          {status}
+        </p>
       </div>
     </section>
   );

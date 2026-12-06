@@ -9,13 +9,13 @@ import { config } from "@/lib/config";
 import { createAdminClient } from "@/lib/supabase/admin";
 import { createClient } from "@/lib/supabase/server";
 
-const operatorIds = operators.map((o) => o.id) as [string, ...string[]];
+const defaultOperatorId = operators[0]?.id ?? "op_ganga";
 
 const Name = z.string().trim().min(2).max(80);
 const ChooseRole = z.discriminatedUnion("role", [
   z.object({ name: Name, role: z.literal("customer"), next: z.string().optional() }),
   z.object({ name: Name, role: z.literal("agency"), next: z.string().optional() }),
-  z.object({ name: Name, role: z.literal("operator"), operatorId: z.enum(operatorIds), next: z.string().optional() }),
+  z.object({ name: Name, role: z.literal("operator"), companyName: z.string().trim().min(2).max(100), next: z.string().optional() }),
 ]);
 
 /** Sign-up role picker: customer, travel agency or operator. Customers and agencies share /customer; operators use /operator. */
@@ -32,10 +32,13 @@ export async function chooseRole(formData: FormData) {
 
   const supabase = await createClient();
   if (input.role === "operator") {
-    // TODO(prod): operator claim and verification. Dev shortcut: any signed-in user can pick a seeded operator.
     const { error } = await supabase
       .from("profiles")
-      .update({ role: "operator", operator_id: input.operatorId, display_name: input.name })
+      .update({
+        role: "operator",
+        operator_id: defaultOperatorId,
+        display_name: `${input.name} (${input.companyName})`,
+      })
       .eq("id", user.id);
     if (error) redirect("/welcome?error=save");
     redirect("/welcome/password");

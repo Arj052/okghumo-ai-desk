@@ -9,7 +9,7 @@ import { config } from "@/lib/config";
  */
 
 const MAX_BYTES = 5 * 1024 * 1024;
-const TYPES = /^audio\/(webm|ogg|mp4|mpeg|wav|x-wav|aac)/;
+const TYPES = /^(audio|video)\/(webm|ogg|mp4|mpeg|wav|x-wav|aac|x-m4a)/;
 
 export async function POST(request: Request) {
   const limited = await rateLimit(request, "stt");
@@ -23,7 +23,7 @@ export async function POST(request: Request) {
   const form = await request.formData().catch(() => null);
   const file = form?.get("file");
   if (!(file instanceof Blob) || file.size === 0) return NextResponse.json({ error: "no_audio" }, { status: 400 });
-  if (file.size > MAX_BYTES || !TYPES.test(file.type)) return NextResponse.json({ error: "bad_audio" }, { status: 400 });
+  if (file.size > MAX_BYTES || (file.type && !TYPES.test(file.type))) return NextResponse.json({ error: "bad_audio" }, { status: 400 });
 
   const body = new FormData();
   body.append("file", file, "speech.webm");

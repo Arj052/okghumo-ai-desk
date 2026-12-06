@@ -4,10 +4,10 @@ import { Bar, BarChart, Cell, Pie, PieChart, ResponsiveContainer, Tooltip, XAxis
 import type { Dashboard } from "@/lib/dashboard/data";
 import { opLabels, type OpLang } from "@/lib/dashboard/labels";
 
-/** Categorical slots in fixed order (dataviz reference palette, validated for light mode). */
-const SERIES = ["#257de0", "#f47230", "#00b894", "#f2a600", "#ee7fac", "#008a17"];
-const SINGLE = "#257de0";
-const AXIS = { stroke: "#666666", fontSize: 14, tickLine: false, axisLine: false } as const;
+/** OkGhumo coral-forward categorical palette for light mode. */
+const SERIES = ["#E85342", "#18181B", "#10B981", "#F59E0B", "#FB7185", "#64748B"];
+const SINGLE = "#E85342";
+const AXIS = { stroke: "#64748B", fontSize: 13, tickLine: false, axisLine: false } as const;
 const TYPE_ORDER = ["enquiry", "booking_request", "group_change", "cancel_reschedule", "safety", "complaint"] as const;
 
 export function Charts({ charts, lang }: { charts: Dashboard["charts"]; lang: OpLang }) {
@@ -55,7 +55,7 @@ function Donut({ data, inner }: { data: { name: string; value: number; color: st
     <ResponsiveContainer width="100%" height={200}>
       <PieChart>
         <Tooltip formatter={(v, n) => [String(v), String(n)]} />
-        <Pie data={data} dataKey="value" nameKey="name" innerRadius={inner} outerRadius={85} stroke="#ffffff" strokeWidth={2} isAnimationActive={false}>
+        <Pie data={data} dataKey="value" nameKey="name" innerRadius={inner} outerRadius={85} stroke="#ffffff" strokeWidth={2} isAnimationActive animationDuration={600}>
           {data.map((d) => (
             <Cell key={d.name} fill={d.color} />
           ))}
@@ -67,11 +67,11 @@ function Donut({ data, inner }: { data: { name: string; value: number; color: st
 
 function Legend({ items }: { items: { name: string; value: number; color: string }[] }) {
   return (
-    <ul className="mt-2 flex flex-wrap gap-x-5 gap-y-2 text-base">
+    <ul className="mt-2 flex flex-wrap gap-x-5 gap-y-2 text-sm text-fg">
       {items.map((d) => (
         <li key={d.name} className="flex items-center gap-2">
-          <span className="h-3.5 w-3.5 rounded-sm" style={{ background: d.color }} aria-hidden="true" />
-          <span>{d.name}</span>
+          <span className="h-3 w-3 rounded-full" style={{ background: d.color }} aria-hidden="true" />
+          <span className="text-slate">{d.name}</span>
           <span className="font-semibold">{d.value}</span>
         </li>
       ))}
@@ -81,17 +81,17 @@ function Legend({ items }: { items: { name: string; value: number; color: string
 
 function ChartCard({ title, rows, tableLabel, children }: { title: string; rows: [string, number][]; tableLabel: string; children: React.ReactNode }) {
   return (
-    <section className="rounded-xl border-2 border-fg bg-white p-5">
-      <h3 className="text-xl font-semibold">{title}</h3>
+    <section className="rounded-2xl border border-border bg-white p-5 shadow-xs">
+      <h3 className="font-display text-lg font-bold text-fg">{title}</h3>
       <div className="mt-3">{children}</div>
-      <details className="mt-3 text-base">
-        <summary className="cursor-pointer underline">{tableLabel}</summary>
+      <details className="mt-3 text-sm text-slate">
+        <summary className="cursor-pointer font-medium hover:text-fg">{tableLabel}</summary>
         <table className="mt-2 w-full text-left">
           <tbody>
             {rows.map(([k, v]) => (
-              <tr key={k} className="border-t border-fg/20">
-                <td className="py-1">{k}</td>
-                <td className="py-1 text-right font-semibold">{v}</td>
+              <tr key={k} className="border-t border-border">
+                <td className="py-1.5 text-fg">{k}</td>
+                <td className="py-1.5 text-right font-semibold text-fg">{v}</td>
               </tr>
             ))}
           </tbody>

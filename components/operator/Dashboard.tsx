@@ -39,15 +39,15 @@ export async function Dashboard({ searchParams }: { searchParams: Promise<Record
     <main className="mx-auto grid max-w-6xl gap-8 px-4 py-8 text-fg">
       <div className="flex flex-wrap items-start justify-between gap-4">
         <div>
-          <h1 className="font-display text-4xl">{L.title}</h1>
-          <p className="mt-1 text-xl">{d.operatorName}</p>
-          <p className="text-base text-fg/70">{L.simulated}</p>
+          <h1 className="font-display text-3xl font-bold tracking-tight text-fg sm:text-4xl">{L.title}</h1>
+          <p className="mt-1 text-lg font-medium text-fg">{d.operatorName}</p>
+          <p className="text-sm text-slate">{L.simulated}</p>
         </div>
         <div className="flex flex-col items-end gap-3">
           <LiveRefresh operatorId={user.operatorId} labels={{ live: L.live, connecting: L.connecting, lastUpdated: L.lastUpdated }} />
-          <form action={setOperatorLang} className="flex gap-2" aria-label="Language">
+          <form action={setOperatorLang} className="flex rounded-full border border-border bg-mist p-0.5" aria-label="Language">
             {(["en", "hi"] as const).map((l) => (
-              <button key={l} name="lang" value={l} aria-pressed={lang === l} className={`min-h-12 rounded-md border-2 border-fg px-4 text-lg ${lang === l ? "bg-fg text-bg" : "bg-white"}`}>
+              <button key={l} name="lang" value={l} aria-pressed={lang === l} className={`min-h-9 rounded-full px-4 text-sm font-semibold transition-colors ${lang === l ? "bg-white text-fg shadow-xs" : "text-slate hover:text-fg"}`}>
                 {l === "en" ? "English" : "हिंदी"}
               </button>
             ))}
@@ -71,54 +71,54 @@ export async function Dashboard({ searchParams }: { searchParams: Promise<Record
       {/* 5. Today's slots */}
       <section className="grid gap-4">
         <div className="flex flex-wrap items-center justify-between gap-3">
-          <h2 className="text-2xl font-semibold">{L.slots}</h2>
+          <h2 className="font-display text-2xl font-bold text-fg">{L.slots}</h2>
           <CancelSlotForm slots={d.slots} lang={lang} />
         </div>
         <ul className="grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-4">
           {d.slots.map((s) => (
-            <li key={s.id} className={`rounded-xl border-2 p-4 ${s.status === "cancelled" ? "border-[#dc3c3d] bg-[#fde8e8]" : s.status === "full" ? "border-fg/40 bg-mist" : "border-fg bg-white"}`}>
-              <p className="text-2xl font-semibold">{hour12(s.time)}</p>
-              <p className="text-base">{s.activity_name}</p>
-              <p className="mt-1 text-lg font-semibold">
+            <li key={s.id} className={`rounded-2xl border p-4 shadow-xs transition-shadow hover:shadow-sm ${s.status === "cancelled" ? "border-rose-border bg-rose-soft" : s.status === "full" ? "border-border bg-mist" : "border-border bg-white"}`}>
+              <p className="font-display text-xl font-bold text-fg">{hour12(s.time)}</p>
+              <p className="text-sm text-slate">{s.activity_name}</p>
+              <p className={`mt-2 text-sm font-semibold ${s.status === "cancelled" ? "text-red" : s.status === "full" || s.seats_left === 0 ? "text-slate" : "text-ok"}`}>
                 {s.status === "cancelled" ? `✕ ${L.cancelled}` : s.status === "full" || s.seats_left === 0 ? `■ ${L.full}` : `● ${L.seatsLeft(s.seats_left)}`}
               </p>
-              {s.reason && <p className="text-base">{s.reason}</p>}
-              {s.guests_to_move > 0 && <p className="text-base font-semibold">⚠ {L.guestsToMove(s.guests_to_move)}</p>}
+              {s.reason && <p className="mt-1 text-xs text-slate">{s.reason}</p>}
+              {s.guests_to_move > 0 && <p className="mt-1 text-xs font-semibold text-red">⚠ {L.guestsToMove(s.guests_to_move)}</p>}
             </li>
           ))}
         </ul>
       </section>
 
       {/* 6. Everything the AI promised */}
-      <section className="rounded-xl border-2 border-fg bg-white p-6">
-        <h2 className="text-2xl font-semibold">{L.promises}</h2>
+      <section className="rounded-2xl border border-border bg-white p-6 shadow-xs">
+        <h2 className="font-display text-2xl font-bold text-fg">{L.promises}</h2>
         {d.promises.length ? (
-          <ul className="mt-3 grid gap-2 text-lg">
+          <ul className="mt-3 grid gap-2.5 text-base">
             {d.promises.map((p, i) => (
-              <li key={`${p.ticket_id}-${i}`} className="flex flex-wrap items-center gap-3 border-t border-fg/20 pt-2">
-                <span className={`rounded-full border-2 px-3 py-0.5 text-base font-semibold ${p.done ? "border-[#0aac23] text-[#0b5c18]" : "border-[#fbb315] text-[#6b4a00]"}`}>
+              <li key={`${p.ticket_id}-${i}`} className="flex flex-wrap items-center gap-3 border-t border-border pt-2.5">
+                <span className={`rounded-full border px-3 py-0.5 text-xs font-semibold ${p.done ? "border-emerald-200 bg-emerald-50 text-emerald-700" : "border-amber-200 bg-amber-50 text-amber-700"}`}>
                   {p.done ? `✓ ${L.done}` : `⏳ ${L.open}`}
                 </span>
-                <span>{p.text}</span>
-                {p.customer_name && <span className="text-fg/70">· {p.customer_name}</span>}
+                <span className="text-fg">{p.text}</span>
+                {p.customer_name && <span className="text-slate">· {p.customer_name}</span>}
               </li>
             ))}
           </ul>
         ) : (
-          <p className="mt-3 text-lg">{L.noPromises}</p>
+          <p className="mt-3 text-base text-slate">{L.noPromises}</p>
         )}
       </section>
 
       {/* Simple by default: the summary, filters and charts sit behind one toggle. */}
-      <details className="rounded-xl border-2 border-fg bg-white p-4 [&[open]>summary]:mb-4" open={filter !== "all"}>
-        <summary className="min-h-12 cursor-pointer content-center text-xl font-semibold">{lang === "hi" ? "आज के आँकड़े" : "Today's numbers and charts"}</summary>
+      <details className="rounded-2xl border border-border bg-white p-5 shadow-xs [&[open]>summary]:mb-5" open={filter !== "all"}>
+        <summary className="min-h-10 cursor-pointer content-center font-display text-xl font-bold text-fg">{lang === "hi" ? "आज के आँकड़े" : "Today's numbers and charts"}</summary>
         <div className="grid gap-6">
-      {/* 1. While you were away (computed in code) */}
-        <section className="rounded-xl border-2 border-fg bg-mist p-6">
-          <h2 className="text-2xl font-semibold">{L.awayTitle}</h2>
-          <p className="mt-2 text-2xl leading-snug">{L.awaySummary(hour12(d.since), d.counts.total, d.counts.ai, d.counts.waiting, d.counts.now, inr(d.counts.money))}</p>
+        {/* 1. While you were away (computed in code) */}
+        <section className="rounded-2xl border border-rose-border bg-rose-soft/60 p-5">
+          <h2 className="font-display text-xl font-bold text-fg">{L.awayTitle}</h2>
+          <p className="mt-1.5 text-lg leading-snug text-fg">{L.awaySummary(hour12(d.since), d.counts.total, d.counts.ai, d.counts.waiting, d.counts.now, inr(d.counts.money))}</p>
         </section>
-  
+
         {/* 2. Big number cards: each filters the list */}
         <section className="grid grid-cols-2 gap-4 md:grid-cols-5">
           <NumberCard href="all" active={filter === "all"} label={L.cards.total} value={String(d.counts.total)} icon="💬" />
@@ -128,16 +128,16 @@ export async function Dashboard({ searchParams }: { searchParams: Promise<Record
           <NumberCard href="money" active={filter === "money"} label={L.cards.money} value={inr(d.counts.money)} icon="₹" />
         </section>
           <Charts charts={d.charts} lang={lang} />
-          <p className="text-lg">↩ {L.redirected(d.redirected)}</p>
+          <p className="text-sm text-slate">↩ {L.redirected(d.redirected)}</p>
         </div>
       </details>
 
       {/* 7. Customer drawer */}
       {d.customer && (
-        <aside className="fixed inset-y-0 right-0 z-50 w-full max-w-md overflow-y-auto border-l-2 border-fg bg-white p-6 shadow-2xl" aria-label={L.customer}>
+        <aside className="fixed inset-y-0 right-0 z-50 w-full max-w-md overflow-y-auto border-l border-border bg-white p-6 shadow-2xl" aria-label={L.customer}>
           <div className="flex items-center justify-between">
-            <h2 className="text-2xl font-semibold">{d.customer.name ?? d.customer.id}</h2>
-            <Link href="/operator" scroll={false} className="min-h-12 content-center rounded-md border-2 border-fg px-4 text-lg">
+            <h2 className="font-display text-2xl font-bold text-fg">{d.customer.name ?? d.customer.id}</h2>
+            <Link href="/operator" scroll={false} className="min-h-10 content-center rounded-full border border-border px-4 text-sm font-semibold text-fg hover:bg-mist">
               {L.close}
             </Link>
           </div>
@@ -190,27 +190,27 @@ function filterTitle(f: Filter, L: OpLabels) {
 }
 
 function NumberCard({ href, active, label, value, icon, tone }: { href: Filter; active: boolean; label: string; value: string; icon: string; tone?: "green" | "amber" | "red" }) {
-  const border = tone === "green" ? "border-[#0aac23]" : tone === "amber" ? "border-[#fbb315]" : tone === "red" ? "border-[#dc3c3d]" : "border-fg";
+  const border = tone === "green" ? "border-emerald-200" : tone === "amber" ? "border-amber-200" : tone === "red" ? "border-rose-border" : "border-border";
   return (
-    <Link href={href === "all" ? "/operator" : `/operator?filter=${href}`} scroll={false} aria-current={active ? "true" : undefined} className={`block rounded-xl border-4 ${border} p-4 ${active ? "bg-mist" : "bg-white"} hover:bg-mist`}>
-      <p className="text-base font-semibold">
+    <Link href={href === "all" ? "/operator" : `/operator?filter=${href}`} scroll={false} aria-current={active ? "true" : undefined} className={`block rounded-2xl border ${border} p-4 shadow-xs transition-all hover:shadow-sm ${active ? "bg-rose-soft ring-2 ring-red/20" : "bg-white hover:bg-mist"}`}>
+      <p className="text-sm font-semibold text-slate">
         <span aria-hidden="true">{icon}</span> {label}
       </p>
-      <p className="mt-1 text-4xl font-semibold">{value}</p>
+      <p className="mt-1 font-display text-3xl font-bold text-fg">{value}</p>
     </Link>
   );
 }
 
 function TicketList({ title, tickets, labels, lang, tone, showAll }: { title: string; tickets: DashTicket[]; labels: OpLabels; lang: "en" | "hi"; tone: "red" | "amber" | "plain"; showAll?: boolean }) {
-  const border = tone === "red" ? "border-[#dc3c3d]" : tone === "amber" ? "border-[#fbb315]" : "border-fg";
+  const border = tone === "red" ? "border-rose-border bg-rose-soft/30" : tone === "amber" ? "border-amber-200 bg-amber-50/30" : "border-border bg-white";
   return (
-    <section className={`rounded-xl border-4 ${border} p-5`}>
+    <section className={`rounded-2xl border ${border} p-5`}>
       <div className="flex flex-wrap items-center justify-between gap-3">
-        <h2 className="text-2xl font-semibold">
-          {title} ({tickets.length})
+        <h2 className="font-display text-xl font-bold text-fg sm:text-2xl">
+          {title} <span className="text-slate">({tickets.length})</span>
         </h2>
         {showAll && (
-          <Link href="/operator" scroll={false} className="text-lg underline">
+          <Link href="/operator" scroll={false} className="text-sm font-semibold text-red hover:underline">
             {labels.showAll}
           </Link>
         )}
@@ -222,7 +222,7 @@ function TicketList({ title, tickets, labels, lang, tone, showAll }: { title: st
           ))}
         </ul>
       ) : (
-        <p className="mt-3 text-lg">{labels.nothing}</p>
+        <p className="mt-3 text-base text-slate">{labels.nothing}</p>
       )}
     </section>
   );

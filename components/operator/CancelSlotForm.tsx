@@ -13,16 +13,16 @@ export function CancelSlotForm({ slots, lang }: { slots: DashSlot[]; lang: OpLan
 
   if (!open) {
     return (
-      <button type="button" onClick={() => setOpen(true)} className="min-h-14 rounded-lg border-2 border-[#dc3c3d] bg-white px-5 text-lg font-semibold text-[#8a1c1c] hover:bg-[#fde8e8]">
+      <button type="button" onClick={() => setOpen(true)} className="min-h-11 rounded-full border border-rose-border bg-rose-soft px-4 text-sm font-semibold text-red transition-colors hover:bg-red hover:text-white">
         ⛈ {labels.cancelSlot}
       </button>
     );
   }
   return (
-    <form action={action} className="grid gap-3 rounded-xl border-2 border-[#dc3c3d] bg-white p-5">
-      <label className="grid gap-1 text-lg font-semibold">
+    <form action={action} className="grid gap-3 rounded-2xl border border-rose-border bg-white p-5 shadow-sm">
+      <label className="grid gap-1 text-sm font-semibold text-fg">
         {labels.cancelPick}
-        <select name="slot_id" required className="min-h-12 rounded-md border-2 border-fg px-3 text-lg font-normal">
+        <select name="slot_id" required className="min-h-11 rounded-xl border border-border bg-white px-3 text-base font-normal outline-none focus:border-red">
           {choices.map((s) => (
             <option key={s.id} value={s.id}>
               {s.time} · {s.activity_name} {s.status === "cancelled" ? `(${labels.cancelled}: ${labels.guestsToMove(s.guests_to_move)})` : `(${s.capacity - s.seats_left}/${s.capacity})`}
@@ -30,19 +30,19 @@ export function CancelSlotForm({ slots, lang }: { slots: DashSlot[]; lang: OpLan
           ))}
         </select>
       </label>
-      <label className="grid gap-1 text-lg font-semibold">
+      <label className="grid gap-1 text-sm font-semibold text-fg">
         {labels.cancelReason}
-        <input name="reason" defaultValue={labels.cancelReasonDefault} required maxLength={200} className="min-h-12 rounded-md border-2 border-fg px-3 text-lg font-normal" />
+        <input name="reason" defaultValue={labels.cancelReasonDefault} required maxLength={200} className="min-h-11 rounded-xl border border-border bg-white px-3 text-base font-normal outline-none focus:border-red" />
       </label>
-      <div className="flex flex-wrap gap-3">
-        <button type="submit" disabled={pending} className="min-h-14 rounded-lg border-2 border-[#8a1c1c] bg-[#dc3c3d] px-5 text-lg font-semibold text-white disabled:opacity-50">
+      <div className="flex flex-wrap gap-2.5">
+        <button type="submit" disabled={pending} className="min-h-11 rounded-full bg-red px-5 text-sm font-semibold text-white shadow-xs transition-all hover:brightness-105 disabled:opacity-50">
           {labels.cancelConfirm}
         </button>
-        <button type="button" onClick={() => setOpen(false)} className="min-h-14 rounded-lg border-2 border-fg bg-white px-5 text-lg">
+        <button type="button" onClick={() => setOpen(false)} className="min-h-11 rounded-full border border-border bg-white px-5 text-sm font-medium text-fg hover:bg-mist">
           {labels.close}
         </button>
       </div>
-      {state && <p role="status" className={`text-lg font-semibold ${state.ok ? "text-[#0b5c18]" : "text-[#8a1c1c]"}`}>{state.ok ? "✓" : labels.error}</p>}
+      {state && <p role="status" className={`text-sm font-semibold ${state.ok ? "text-ok" : "text-red"}`}>{state.ok ? "✓" : labels.error}</p>}
     </form>
   );
 }
