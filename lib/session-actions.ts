@@ -41,14 +41,20 @@ export async function chooseRole(formData: FormData) {
       })
       .eq("id", user.id);
     if (error) redirect("/welcome?error=save");
-    redirect("/welcome/password");
+    redirect(await hasPassword(user.id) ? "/operator" : "/welcome/password");
   }
 
   const { error } = await supabase.from("profiles").update({ role: input.role, display_name: input.name }).eq("id", user.id);
   if (error) redirect("/welcome?error=save");
   await ensureCustomerForProfile(user.id, input.name);
   await linkGuestToProfile(user.id);
-  redirect("/welcome/password");
+  redirect(await hasPassword(user.id) ? "/customer" : "/welcome/password");
+}
+
+/** Switching role on an account that already has a password skips the password step. */
+async function hasPassword(profileId: string) {
+  const { data } = await createAdminClient().from("profiles").select("password_set").eq("id", profileId).maybeSingle();
+  return data?.password_set === true;
 }
 
 const SwitchView = z.object({ view: z.enum(["operator", "customer"]) });

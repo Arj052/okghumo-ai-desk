@@ -5,6 +5,7 @@ import { requestOrigin } from "@/lib/safe-next";
 /** POST only, so a link or image on another site cannot sign someone out. */
 export async function POST(request: Request) {
   const supabase = await createClient();
-  await supabase.auth.signOut();
+  // Local scope: signing out here must not end the same account on other devices (shared demo accounts).
+  await supabase.auth.signOut({ scope: "local" });
   return NextResponse.redirect(`${requestOrigin(request)}/`, 303);
 }

@@ -55,6 +55,8 @@ export async function proxy(request: NextRequest) {
   const isOperatorArea = path === "/operator" || path.startsWith("/operator/");
   const isAgencyArea = path === "/agency" || path.startsWith("/agency/");
   const isCustomerDesk = path === "/customer";
+  // "Switch role" from the header reopens the role picker for an existing account.
+  if (path === "/welcome" && (request.nextUrl.searchParams.has("change") || request.nextUrl.searchParams.has("error"))) return response;
   if (path === "/" || path === "/login" || path.startsWith("/welcome")) return redirectKeepingCookies(request, desk, response);
   if ((isOperatorArea && role !== "operator") || isAgencyArea || (isCustomerDesk && role === "operator")) {
     return redirectKeepingCookies(request, desk, response);
