@@ -40,6 +40,8 @@ export function OperatorAssistant({ lang, briefing }: { lang: Lang; briefing: st
   const [notice, setNotice] = useState<string | null>(null);
   const [seconds, setSeconds] = useState(0);
   const recorder = useRef<MediaRecorder | null>(null);
+  const recognitionRef = useRef<{ continuous: boolean; interimResults: boolean; lang: string; onresult: ((e: { results: ArrayLike<{ isFinal: boolean; 0: { transcript: string } }> }) => void) | null; onerror: (() => void) | null; onend: (() => void) | null; start: () => void; stop: () => void } | null>(null);
+  const liveHeardRef = useRef("");
   const chunks = useRef<Blob[]>([]);
   const tick = useRef<ReturnType<typeof setInterval> | null>(null);
   const listRef = useRef<HTMLOListElement | null>(null);
@@ -79,6 +81,55 @@ export function OperatorAssistant({ lang, briefing }: { lang: Lang; briefing: st
 
   async function startRecording() {
     setNotice(null);
+    liveHeardRef.current = "";
+    const w = typeof window !== "undefined" ? (window as unknown as { SpeechRecognition?: new () => NonNullable<typeof recognitionRef.current>; webkitSpeechRecognition?: new () => NonNullable<typeof recognitionRef.current> }) : null;
+    const SR = w?.SpeechRecognition ?? w?.webkitSpeechRecognition;
+    if (SR) {
+      try {
+        const rec = new SR();
+        rec.continuous = true;
+        rec.interimResults = true;
+        rec.lang = lang === "hi" ? "hi-IN" : "en-IN";
+        rec.onresult = (e) => {
+          let full = "";
+          let hasFinal = false;
+          for (let i = 0; i < e.results.length; i++) {
+            const r = e.results[i];
+            full += r[0].transcript;
+            if (r.isFinal) hasFinal = true;
+          }
+          liveHeardRef.current = full.trim();
+          if (hasFinal && liveHeardRef.current) rec.stop();
+        };
+        rec.onerror = () => {
+          setPhase("idle");
+          setKeyboard(true);
+          setNotice(L.noMic);
+        };
+        rec.onend = () => {
+          stopTimer();
+          recognitionRef.current = null;
+          const captured = liveHeardRef.current.trim();
+          setPhase("idle");
+          if (captured) void ask(captured);
+          else setNotice(L.heardNothing);
+        };
+        recognitionRef.current = rec;
+        rec.start();
+        setSeconds(0);
+        setPhase("recording");
+        tick.current = setInterval(() => {
+          setSeconds((s) => {
+            if (s + 1 >= MAX_SECONDS) stopRecording();
+            return s + 1;
+          });
+        }, 1000);
+        return;
+      } catch {
+        // Fall through to MediaRecorder
+      }
+    }
+
     if (!navigator.mediaDevices?.getUserMedia || typeof MediaRecorder === "undefined") {
       setKeyboard(true);
       setNotice(L.noMic);
@@ -116,6 +167,10 @@ export function OperatorAssistant({ lang, briefing }: { lang: Lang; briefing: st
 
   function stopRecording() {
     stopTimer();
+    if (recognitionRef.current) {
+      recognitionRef.current.stop();
+      return;
+    }
     if (recorder.current?.state === "recording") recorder.current.stop();
   }
 

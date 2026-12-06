@@ -5,6 +5,7 @@ import { z } from "zod";
 import { modelFor } from "@/lib/ai/adapters";
 import { runTurn } from "@/lib/ai/pipeline";
 import { currentCustomerId } from "@/lib/chat/customer";
+import { matchPlanCards } from "@/lib/chat/plans";
 import { activities, DEMO_TODAY, seedData } from "@/lib/data/seed";
 import { createAdminClient } from "@/lib/supabase/admin";
 import { SupabaseStore } from "@/lib/tools/supabaseStore";
@@ -65,6 +66,7 @@ export async function POST(request: Request) {
       language: result.language,
       show_chips: result.showChips,
       ticket: result.ticket ? { type: result.ticket.type, status: result.ticket.status } : null,
+      cards: matchPlanCards(input.operator_id, input.text, result.reply),
     });
   } catch (err) {
     console.error("[chat] turn failed", err instanceof Error ? err.message : "unknown");
