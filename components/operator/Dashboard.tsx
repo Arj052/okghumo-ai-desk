@@ -8,6 +8,7 @@ import { opLabels, type OpLabels } from "@/lib/dashboard/labels";
 import { briefing } from "@/lib/dashboard/assistant";
 import { CancelSlotForm } from "./CancelSlotForm";
 import { OperatorAssistant } from "./OperatorAssistant";
+import { AssistantDock } from "./AssistantDock";
 import { Charts } from "./Charts";
 import { LiveRefresh } from "./LiveRefresh";
 import { TicketCard } from "./TicketCard";
@@ -98,7 +99,9 @@ export async function Dashboard({ searchParams }: { searchParams: Promise<Record
 
         {/* Right: the assistant stays in view while you work */}
         <div className="lg:sticky lg:top-24">
-          <OperatorAssistant key={lang} lang={lang} briefing={briefing(d, lang)} />
+          <AssistantDock label={lang === "hi" ? "AI सहायक" : "Ask assistant"}>
+            <OperatorAssistant key={lang} lang={lang} briefing={briefing(d, lang)} />
+          </AssistantDock>
         </div>
       </div>
 
