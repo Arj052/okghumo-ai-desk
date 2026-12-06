@@ -186,3 +186,48 @@ body {
 .okg-ring { animation: okg-ring 1.2s ease-out infinite; }
 .okg-dot { animation: okg-dot 1.2s infinite; }
 @media (prefers-reduced-motion: reduce) { .okg-rise, .okg-drift, .okg-ring, .okg-dot { animation: none; } }
+
+/* ---- Customer home (FARTHEST layout): tokens scoped to the page ---- */
+.okg-farthest {
+  --paper: #F4F1EA; --paper2: #E9E3D6; --paper3: #DCD3C2; --ink: #1B1F23;
+  --moss: #2E4A3F; --ochre: #C96B3C; --glacier: #6A8CAF; --red: #D33A2C;
+  font-family: var(--f-text), "IBM Plex Sans", system-ui, sans-serif;
+}
+.okg-farthest .font-display-f { font-family: var(--f-display), "Arial Narrow", sans-serif; font-weight: 800; line-height: .95; letter-spacing: -.03em; }
+/* Contour-map paper: the template's paper texture plus faint drawn contour rings. */
+.okg-contour {
+  background-color: var(--paper);
+  background-image:
+    radial-gradient(circle at 85% 20%, transparent 0 60px, rgb(46 74 63 / .07) 61px 62px, transparent 63px 110px, rgb(46 74 63 / .06) 111px 112px, transparent 113px 170px, rgb(46 74 63 / .05) 171px 172px, transparent 173px),
+    url("https://www.draftly.space/preset-sites/farthest/media/img/texture-paper-480.webp");
+  background-size: auto, 480px;
+}
+.okg-btn { display: inline-flex; align-items: center; gap: .5rem; min-height: 44px; padding: 0 1.1rem; border-radius: 999px; font-weight: 600; font-size: .9rem; border: 1px solid rgb(27 31 35 / .2); transition: transform .18s ease-out, background-color .18s, color .18s, border-color .18s; }
+.okg-btn:hover { transform: translateY(-1px); border-color: var(--ink); }
+.okg-btn:active { transform: translateY(0) scale(.98); }
+.okg-btn:focus-visible, .okg-link:focus-visible, .okg-field:focus-visible { outline: 2px solid var(--ochre); outline-offset: 2px; }
+.okg-btn-red { background: var(--red); border-color: var(--red); color: #fff; }
+.okg-btn-red:hover { background: #b92f23; border-color: #b92f23; }
+.okg-btn-ghost { border-color: rgb(244 241 234 / .6); color: var(--paper); }
+.okg-btn-ghost:hover { background: rgb(244 241 234 / .12); border-color: var(--paper); }
+.okg-btn-quiet { background: transparent; }
+.okg-link { background: linear-gradient(currentColor, currentColor) 0 100% / 0 1px no-repeat; transition: background-size .25s ease-out; }
+.okg-link:hover { background-size: 100% 1px; }
+.okg-field { min-height: 44px; border-radius: 6px; border: 1px solid rgb(27 31 35 / .2); background: #fff; padding: 0 .9rem; font-weight: 400; }
+.okg-reveal { opacity: 0; transform: translateY(18px); transition: opacity .6s ease-out, transform .6s ease-out; }
+.okg-reveal.is-in { opacity: 1; transform: none; }
+@keyframes okg-hero { from { opacity: 0; transform: translateY(22px); } to { opacity: 1; transform: none; } }
+.okg-hero-in { animation: okg-hero .7s ease-out both; }
+@keyframes okg-swap { from { opacity: 0; transform: translateY(8px); } to { opacity: 1; transform: none; } }
+.okg-swap { animation: okg-swap .4s ease-out both; }
+@keyframes okg-pop { from { opacity: 0; transform: translateY(16px) scale(.96); } to { opacity: 1; transform: none; } }
+.okg-fab { animation: okg-pop .5s .8s ease-out both; }
+/* The itinerary line draws with scroll where supported (scrubs both ways); otherwise it is simply drawn. */
+@supports (animation-timeline: view()) {
+  @keyframes okg-draw { from { transform: scaleY(0); } to { transform: scaleY(1); } }
+  .okg-draw { animation: okg-draw linear both; animation-timeline: view(); animation-range: entry 20% cover 70%; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .okg-reveal { opacity: 1; transform: none; transition: none; }
+  .okg-hero-in, .okg-swap, .okg-fab, .okg-draw { animation: none !important; transform: none; }
+}
