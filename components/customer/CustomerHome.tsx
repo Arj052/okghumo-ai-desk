@@ -105,11 +105,15 @@ export function CustomerHome({
   const [mobileNav, setMobileNav] = useState(false);
   const first = name?.split(" ")[0] ?? null;
 
+  // All adventures in one slider, the most popular first; chips filter by region.
+  const [slideRegion, setSlideRegion] = useState<string>("all");
   const featured = useMemo(() => {
-    const ids = ["rafting_9km", "bungee_rishikesh", "paragliding_bir"];
-    const picked = ids.map((id) => activities.find((a) => a.id === id)).filter(Boolean) as DeskActivity[];
-    return picked.length === 3 ? picked : activities.slice(0, 3);
-  }, [activities]);
+    const top = ["rafting_9km", "bungee_rishikesh", "paragliding_bir", "scuba_andaman", "camel_safari", "skiing"];
+    const rank = (a: DeskActivity) => (top.includes(a.id) ? top.indexOf(a.id) : 99);
+    return [...activities].filter((a) => slideRegion === "all" || a.operatorId === slideRegion).sort((a, b) => rank(a) - rank(b));
+  }, [activities, slideRegion]);
+  const sliderRef = useRef<HTMLUListElement>(null);
+  const slide = (dir: 1 | -1) => sliderRef.current?.scrollBy({ left: dir * sliderRef.current.clientWidth * 0.9, behavior: "smooth" });
   const regionActivities = activities.filter((a) => a.operatorId === region);
   const cheapest = activities.reduce((m, a) => (a.price != null && a.price > 0 && a.price < m ? a.price : m), Infinity);
 
@@ -200,14 +204,24 @@ export function CustomerHome({
           <div data-reveal className="okg-reveal grid gap-6 md:grid-cols-[1fr_auto] md:items-end">
             <div>
               <Kicker n="02">Adventures</Kicker>
-              <h2 className="mt-3 font-display-f text-[clamp(2.2rem,1.4rem+3.5vw,4.5rem)]">Three ways to get <em className="not-italic text-[var(--red)]">properly</em> far.</h2>
-              <p className="mt-3 max-w-xl text-[var(--ink)]/70">{activities.length} activities across {operators.length} regions. These three fill up first.</p>
+              <h2 className="mt-3 font-display-f text-[clamp(2.2rem,1.4rem+3.5vw,4.5rem)]">{activities.length} ways to get <em className="not-italic text-[var(--red)]">properly</em> far.</h2>
+              <p className="mt-3 max-w-xl text-[var(--ink)]/70">{activities.length} activities across {operators.length} regions. Swipe or use the arrows — the popular ones come first.</p>
             </div>
-            <a href="#regions" className="okg-link text-sm font-semibold">All {activities.length} adventures →</a>
+            <div className="flex gap-2">
+              <button type="button" onClick={() => slide(-1)} aria-label="Previous adventures" className="grid size-12 place-items-center rounded-full border border-[var(--ink)]/20 bg-[var(--paper)] text-xl transition-colors hover:bg-[var(--ink)] hover:text-[var(--paper)]">←</button>
+              <button type="button" onClick={() => slide(1)} aria-label="Next adventures" className="grid size-12 place-items-center rounded-full border border-[var(--ink)]/20 bg-[var(--paper)] text-xl transition-colors hover:bg-[var(--ink)] hover:text-[var(--paper)]">→</button>
+            </div>
           </div>
-          <ul className="mt-10 grid gap-6 md:grid-cols-3">
+          <div className="mt-6 flex flex-wrap gap-2" role="tablist" aria-label="Filter adventures by region">
+            {[{ id: "all", label: `All ${activities.length}` }, ...operators.map((o) => ({ id: o.id, label: o.location.split(",")[0] }))].map((c) => (
+              <button key={c.id} type="button" role="tab" aria-selected={slideRegion === c.id} onClick={() => { setSlideRegion(c.id); sliderRef.current?.scrollTo({ left: 0 }); }} className={`min-h-10 rounded-full border px-4 text-sm font-semibold transition-colors ${slideRegion === c.id ? "border-[var(--ink)] bg-[var(--ink)] text-[var(--paper)]" : "border-[var(--ink)]/20 hover:border-[var(--ink)]"}`}>
+                {c.label}
+              </button>
+            ))}
+          </div>
+          <ul ref={sliderRef} className="okg-slider -mx-5 mt-6 flex snap-x snap-mandatory gap-5 overflow-x-auto scroll-smooth px-5 pb-4">
             {featured.map((a, i) => (
-              <li key={a.id} data-reveal className="okg-reveal" style={{ transitionDelay: `${i * 70}ms` }}>
+              <li key={a.id} className="okg-slide-in w-[82%] shrink-0 snap-start sm:w-[46%] lg:w-[31.5%]" style={{ animationDelay: `${Math.min(i, 6) * 60}ms` }}>
                 <article className="group flex h-full flex-col overflow-hidden rounded-[6px] border border-[var(--ink)]/12 bg-[var(--paper)] transition-transform duration-300 hover:-translate-y-1">
                   <div className="relative aspect-[4/3] overflow-hidden">
                     <img src={imgFor(a)} alt={a.name} width={1280} height={960} loading="lazy" decoding="async" className="h-full w-full object-cover transition-transform duration-700 group-hover:scale-105" />
