@@ -126,7 +126,9 @@ export function OperatorAssistant({ lang, briefing }: { lang: Lang; briefing: st
   async function transcribe(audio: Blob) {
     setPhase("transcribing");
     const form = new FormData();
-    form.append("file", audio, "speech.webm");
+    const ext = audio.type.includes("mp4") ? "mp4" : audio.type.includes("ogg") ? "ogg" : "webm";
+    form.append("file", audio, `speech.${ext}`);
+    let transcript = "";
     try {
       const res = await fetch("/api/voice/stt", { method: "POST", body: form });
       if (res.status === 503) {
@@ -135,14 +137,16 @@ export function OperatorAssistant({ lang, briefing }: { lang: Lang; briefing: st
       }
       if (res.status === 429) throw new Error("slow");
       if (!res.ok) throw new Error("fail");
-      const data = (await res.json()) as { transcript: string };
-      setPhase("idle");
-      await ask(data.transcript, true);
+      transcript = ((await res.json()) as { transcript: string }).transcript;
     } catch (e) {
       setPhase("idle");
       const m = e instanceof Error ? e.message : "";
       setNotice(m === "slow" ? L.slow : m === "nomic" ? L.noMic : L.heardNothing);
+      return;
     }
+    // Heard fine: a failure from here on is the assistant's, not the mic's.
+    setPhase("idle");
+    await ask(transcript, true);
   }
 
   const busy = phase === "transcribing" || phase === "thinking";

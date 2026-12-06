@@ -26,7 +26,9 @@ export async function POST(request: Request) {
   if (file.size > MAX_BYTES || (file.type && !TYPES.test(file.type))) return NextResponse.json({ error: "bad_audio" }, { status: 400 });
 
   const body = new FormData();
-  body.append("file", file, "speech.webm");
+  const base = (file.type || "audio/webm").split(";")[0];
+  const ext = base.endsWith("mp4") || base.endsWith("m4a") ? "mp4" : base.split("/")[1] || "webm";
+  body.append("file", new Blob([file], { type: base }), `speech.${ext}`);
   body.append("model", config.sarvam.sttModel);
   body.append("mode", config.sarvam.sttMode);
   body.append("language_code", "unknown");
