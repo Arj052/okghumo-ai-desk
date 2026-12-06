@@ -176,15 +176,18 @@ export function CustomerChat({
     setTimeout(() => setMessages((m) => m.map((x) => (x.id === myId && x.sent === "sending" ? { ...x, sent: "sent" } : x))), 700);
     setBusy(true);
     try {
-      const res = await fetch("/api/chat", {
-        method: "POST",
-        headers: { "content-type": "application/json" },
-        body: JSON.stringify({ operator_id: opId, text, channel: voice ? "voice" : "text", conversation_id: opId === operatorId ? conversationId : null }),
-      });
+      const body = JSON.stringify({ operator_id: opId, text, channel: voice ? "voice" : "text", conversation_id: opId === operatorId ? conversationId : null });
+      const post = () => fetch("/api/chat", { method: "POST", headers: { "content-type": "application/json" }, body }).catch(() => null);
+      // One quiet retry on a dropped connection or server hiccup, so a demo never shows an error for a blip.
+      let res = await post();
+      if (!res || res.status >= 500) res = await post();
+      if (!res) throw new Error("No connection. Check your internet and try again.");
       if (res.status === 401) throw new Error("Your session ended. Refresh the page to sign back in — your chat won't be sent twice.");
       if (!res.ok) throw new Error(res.status === 429 ? "Easy there — too many messages. Give it a sec." : "Network's being dramatic. Try again?");
       mark("sent");
-      const d = (await res.json()) as { conversation_id: string; reply: string; language: Lang; ticket: Ticket; card: Card | null };
+      const d = (await res.json()) as { operator_id?: string; conversation_id: string; reply: string; language: Lang; ticket: Ticket; card: Card | null };
+      // The server may route the question to another region's operator (India-wide chat).
+      if (d.operator_id && d.operator_id !== operatorId) setOperatorId(d.operator_id);
       setConversationId(d.conversation_id);
       const reply: Msg = { id: uid(), role: "assistant", text: d.reply, lang: d.language ?? "en", card: d.card, ticket: d.ticket };
       setMessages((m) => [...m, reply]);
@@ -219,7 +222,7 @@ export function CustomerChat({
     stopSpeaking();
     if (!navigator.mediaDevices?.getUserMedia || typeof MediaRecorder === "undefined") return setError("This browser can't record audio — typing works too.");
     try {
-      const stream = await navigator.mediaDevices.getUserMedia({ audio: true });
+      const stream = await navigator.mediaDevices.getUserMedia({ audio: { echoCancellation: true, noiseSuppression: true, autoGainControl: true } });
       const mimeType = ["audio/webm;codecs=opus", "audio/ogg;codecs=opus", "audio/mp4"].find((t) => MediaRecorder.isTypeSupported(t));
       const rec = new MediaRecorder(stream, mimeType ? { mimeType } : undefined);
       recorderRef.current = rec;
@@ -227,13 +230,22 @@ export function CustomerChat({
       rec.ondataavailable = (e) => e.data.size > 0 && chunks.push(e.data);
       rec.onstop = async () => {
         stream.getTracks().forEach((t) => t.stop());
+        // A tap-and-release records near silence; ask for a real sentence instead of failing.
+        if (Date.now() - startedAt.current < 900) {
+          setMic("idle");
+          setSecondsLeft(MAX_SECONDS);
+          return setError("Hold on — tap the mic, say your question, then tap again to send.");
+        }
         setMic("transcribing");
         const type = mimeType?.split(";")[0] ?? "audio/webm";
         const form = new FormData();
         form.append("file", new Blob(chunks, { type }), `speech.${type.split("/")[1]}`);
         try {
-          const res = await fetch("/api/voice/stt", { method: "POST", body: form });
-          if (!res.ok) throw new Error(res.status === 503 ? "Voice is offline right now — typing works." : "Didn't catch that. One more time?");
+          let res = await fetch("/api/voice/stt", { method: "POST", body: form }).catch(() => null);
+          if (!res || res.status >= 500) res = await fetch("/api/voice/stt", { method: "POST", body: form }).catch(() => null);
+          if (!res) throw new Error("No connection. Check your internet and try again.");
+          if (res.status === 401) throw new Error("Your session ended. Refresh the page to sign back in.");
+          if (!res.ok) throw new Error(res.status === 503 ? "Voice is offline right now — typing works." : res.status === 422 ? "I couldn't hear any words. Speak a little closer to the mic and try again." : "Didn't catch that. One more time?");
           const { transcript } = (await res.json()) as { transcript: string };
           if (!transcript?.trim()) throw new Error("Didn't catch that. One more time?");
           // Spoken messages go straight out; the reply comes back as voice.

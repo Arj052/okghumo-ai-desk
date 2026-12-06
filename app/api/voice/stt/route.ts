@@ -34,12 +34,18 @@ export async function POST(request: Request) {
   body.append("language_code", "unknown");
 
   try {
-    const res = await fetch(`${config.sarvam.baseUrl}/speech-to-text`, {
-      method: "POST",
-      headers: { "api-subscription-key": key },
-      body,
-      signal: AbortSignal.timeout(config.ai.timeoutMs),
-    });
+    // One retry: a brief Sarvam hiccup should not cost the customer their recording.
+    let res: Response | null = null;
+    for (let attempt = 0; attempt < 2; attempt++) {
+      res = await fetch(`${config.sarvam.baseUrl}/speech-to-text`, {
+        method: "POST",
+        headers: { "api-subscription-key": key },
+        body,
+        signal: AbortSignal.timeout(config.ai.timeoutMs),
+      }).catch(() => null);
+      if (res && (res.ok || res.status < 500)) break;
+    }
+    if (!res) return NextResponse.json({ error: "stt_failed" }, { status: 502 });
     if (!res.ok) return NextResponse.json({ error: "stt_failed" }, { status: 502 });
     const data = (await res.json()) as { transcript?: string; language_code?: string | null };
     const transcript = (data.transcript ?? "").trim();
