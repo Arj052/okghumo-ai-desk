@@ -57,6 +57,18 @@ export function RoleFields({ initialRole, initialCompany }: { initialRole: Role 
               className="min-h-12 rounded-xl border border-border bg-white px-4 text-base font-normal text-fg outline-none focus:border-red focus:ring-2 focus:ring-red/15"
             />
           </label>
+          <label className="mt-4 grid gap-2 text-base font-semibold text-fg">
+            Operator access code
+            <input
+              type="password"
+              name="accessCode"
+              autoComplete="off"
+              maxLength={100}
+              placeholder="Given to you by the OkGhumo team"
+              className="min-h-12 rounded-xl border border-border bg-white px-4 text-base font-normal text-fg outline-none focus:border-red focus:ring-2 focus:ring-red/15"
+            />
+            <span className="text-sm font-normal text-slate">Operator desks show real customers and bookings, so new operators need a code. Already an operator? Leave it empty.</span>
+          </label>
         </div>
       )}
     </>

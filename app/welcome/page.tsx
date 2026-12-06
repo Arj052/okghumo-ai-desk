@@ -14,6 +14,7 @@ const errors: Record<string, string> = {
   name: "Please enter your name (at least 2 letters).",
   pick: "Please choose a role. Operators also enter their company name.",
   save: "We couldn't save that. Please try again.",
+  code: "That operator access code isn't right. Ask the OkGhumo team for one.",
 };
 
 async function CreateAccount({ searchParams }: { searchParams: PageProps<"/welcome">["searchParams"] }) {

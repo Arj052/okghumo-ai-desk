@@ -2,7 +2,7 @@ import { NextResponse } from "next/server";
 import { z } from "zod";
 import { config } from "@/lib/config";
 import { rateLimit } from "@/lib/rateLimit";
-import { issueCode, normalise } from "@/lib/signin";
+import { hasPasswordAccount, issueCode, normalise } from "@/lib/signin";
 
 /** Step 1 of email / phone sign-in: create a one-time code. */
 const Body = z.object({ channel: z.enum(["email", "phone"]), identifier: z.string().min(3).max(254) });
@@ -15,6 +15,7 @@ export async function POST(request: Request) {
   const id = normalise(parsed.data.channel, parsed.data.identifier);
   if (!id) return NextResponse.json({ error: parsed.data.channel === "email" ? "bad_email" : "bad_phone" }, { status: 400 });
   try {
+    if (config.auth.demoOtp && (await hasPasswordAccount(parsed.data.channel, id))) return NextResponse.json({ error: "use_password" }, { status: 409 });
     const r = await issueCode(parsed.data.channel, id);
     if (!r.ok) return NextResponse.json({ error: "too_many" }, { status: 429 });
     // DEMO (config.auth.demoOtp): no SMS / email sender yet, so the page shows the code.

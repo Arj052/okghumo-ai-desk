@@ -14,6 +14,7 @@ const ERR: Record<string, string> = {
   bad_email: "That email doesn't look right.",
   bad_phone: "Enter a 10-digit mobile number, or include the country code (+…).",
   too_many: "Too many tries. Please wait a few minutes.",
+  use_password: "This account has a password. Sign in with it below.",
   rate_limited: "Too many tries. Please wait a few minutes.",
   wrong: "That's not right. Check and try again.",
   expired: "That code has expired or had too many tries. Ask for a new one.",
@@ -51,7 +52,10 @@ export function SignInPanel({ next, error }: { next: string; error: string | nul
     const { ok, data } = await post("/api/auth/otp", { channel, identifier: value });
     setBusy(false);
     if (ok && data.identifier) setOtp({ identifier: data.identifier, demo: data.demo_code });
-    else setMsg(ERR[data.error!] ?? ERR.server);
+    else {
+      if (data.error === "use_password") setMode("password");
+      setMsg(ERR[data.error!] ?? ERR.server);
+    }
   }
 
   return (
