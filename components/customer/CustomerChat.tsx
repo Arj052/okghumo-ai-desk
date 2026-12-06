@@ -1,6 +1,5 @@
 "use client";
 
-import { useRouter } from "next/navigation";
 import { useEffect, useId, useRef, useState } from "react";
 import type { DeskActivity, DeskRequest } from "@/lib/desk";
 
@@ -74,9 +73,9 @@ function Valley({ className = "" }: { className?: string }) {
 
 const PICKS = ["rafting_9km", "bungee_rishikesh", "zipline_flying_fox", "riverside_camping"];
 
-export function CustomerChat({ name, operators, requests, activities }: { name: string | null; operators: Operator[]; requests: DeskRequest[]; activities: DeskActivity[] }) {
-  const router = useRouter();
+export function CustomerChat({ name, operators, requests: initialRequests, activities }: { name: string | null; operators: Operator[]; requests: DeskRequest[]; activities: DeskActivity[] }) {
   const [operatorId, setOperatorId] = useState(operators[0]?.id ?? "");
+  const [requests, setRequests] = useState<DeskRequest[]>(initialRequests);
   const [conversationId, setConversationId] = useState<string | null>(null);
   const [messages, setMessages] = useState<Msg[]>([]);
   const [input, setInput] = useState("");
@@ -171,7 +170,11 @@ export function CustomerChat({ name, operators, requests, activities }: { name: 
       setConversationId(d.conversation_id);
       const reply: Msg = { id: uid(), role: "assistant", text: d.reply, lang: d.language ?? "en", card: d.card, ticket: d.ticket };
       setMessages((m) => [...m, reply]);
-      if (d.ticket) router.refresh();
+      // Update the list in place: a server refresh would remount this page and wipe the chat.
+      if (d.ticket && d.ticket.status !== "ai_resolved") {
+        const when = new Intl.DateTimeFormat("en-IN", { day: "numeric", month: "short", hour: "2-digit", minute: "2-digit" }).format(new Date());
+        setRequests((r) => [{ id: uid(), title: d.card?.activity ?? d.ticket!.type.replace(/_/g, " "), status: d.ticket!.status, when }, ...r]);
+      }
       // You spoke, so we speak back.
       if (voice) void speak(reply);
     } catch (e) {
