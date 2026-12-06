@@ -1,7 +1,6 @@
 import Link from "next/link";
 import { Suspense } from "react";
 import { getCurrentUser } from "@/lib/auth";
-import { DemoSwitch } from "./DemoSwitch";
 
 /** Top bar for the working app (chat, requests, operator). Clean, airy, high-contrast. */
 export function AppHeader() {
@@ -42,7 +41,6 @@ async function UserArea() {
 
   return (
     <div className="flex flex-wrap items-center gap-3">
-      <DemoSwitch current={user?.role ?? null} />
       {user ? (
         <>
           {user.role && (

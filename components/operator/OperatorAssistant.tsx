@@ -200,89 +200,101 @@ export function OperatorAssistant({ lang, briefing }: { lang: Lang; briefing: st
   const status = phase === "recording" ? `${L.stop} (${MAX_SECONDS - seconds}s)` : phase === "transcribing" ? L.hearing : phase === "thinking" ? L.thinking : L.tap;
 
   return (
-    <section aria-labelledby="assistant-title" className="flex flex-col overflow-hidden rounded-2xl border border-rose-border bg-white shadow-[0_6px_28px_-12px_rgba(232,83,66,0.18)]">
-      <div className="flex items-center justify-between border-b border-rose-border bg-rose-soft/60 px-5 py-3.5">
+    <section aria-labelledby="assistant-title" className="flex flex-col overflow-hidden rounded-2xl border border-border bg-white shadow-sm">
+      <div className="flex items-center justify-between border-b border-border bg-bg-soft px-6 py-4">
         <h2 id="assistant-title" className="font-display text-xl font-bold text-fg">
           {L.title}
         </h2>
-        <span className="inline-flex items-center gap-1.5 rounded-full bg-white px-2.5 py-0.5 text-xs font-semibold text-red ring-1 ring-rose-border">
-          <span className="size-1.5 rounded-full bg-red" aria-hidden="true" />
-          AI Voice &amp; Chat
-        </span>
+        <span className="text-xs font-medium text-slate">Voice &amp; text</span>
       </div>
 
-      <ol ref={listRef} aria-live="polite" className="grid max-h-[45vh] min-h-48 gap-3 overflow-y-auto p-4 sm:p-5">
+      <ol ref={listRef} aria-live="polite" className="grid min-h-[46vh] max-h-[58vh] content-start gap-3.5 overflow-y-auto p-5 sm:p-6">
         {messages.map((m, i) => (
           <li key={i} className={m.from === "you" ? "justify-self-end" : "justify-self-start"}>
-            <p className={`max-w-[40rem] rounded-2xl px-4 py-3 text-base leading-relaxed sm:text-lg ${m.from === "you" ? "bg-red text-white shadow-xs" : "border border-border bg-mist text-fg"}`}>{m.text}</p>
+            <p className={`max-w-[44rem] rounded-2xl px-4 py-3 text-base leading-relaxed sm:text-lg ${m.from === "you" ? "bg-fg text-white" : "border border-border bg-mist text-fg"}`}>
+              {m.text}
+            </p>
           </li>
         ))}
         {phase === "thinking" && <li className="text-base text-slate">{L.thinking}</li>}
       </ol>
 
       {notice && (
-        <p role="alert" className="mx-4 rounded-xl border border-rose-border bg-rose-soft px-4 py-2 text-sm font-semibold text-red">
+        <p role="alert" className="mx-5 mb-2 rounded-xl border border-rose-border bg-rose-soft px-4 py-2.5 text-sm font-medium text-red">
           {notice}
         </p>
       )}
 
-      <div className="flex flex-wrap gap-2 px-4 pt-2">
+      <div className="flex flex-wrap gap-2 border-t border-border bg-white px-5 pt-3.5">
         {L.chips.map((c) => (
-          <button key={c} type="button" disabled={busy || phase === "recording"} onClick={() => ask(c)} className="min-h-10 rounded-full border border-border bg-white px-4 text-sm font-medium text-fg transition-colors hover:border-rose-border hover:bg-rose-soft hover:text-red disabled:opacity-50">
+          <button
+            key={c}
+            type="button"
+            disabled={busy || phase === "recording"}
+            onClick={() => ask(c)}
+            className="min-h-9 rounded-full border border-border bg-mist/60 px-4 text-sm font-medium text-fg transition-colors hover:border-rose-border hover:bg-rose-soft hover:text-red disabled:opacity-50"
+          >
             {c}
           </button>
         ))}
       </div>
 
-      <div className="mt-3 border-t border-border bg-mist/40 p-4">
-        {keyboard && (
-          <form
-            onSubmit={(e) => {
-              e.preventDefault();
-              const t = typed;
-              setTyped("");
-              void ask(t);
-            }}
-            className="mb-4 flex gap-2"
-          >
-            <label htmlFor="op-ask" className="sr-only">
-              {L.placeholder}
-            </label>
-            <input id="op-ask" value={typed} onChange={(e) => setTyped(e.target.value)} maxLength={500} placeholder={L.placeholder} className="min-h-12 min-w-0 flex-1 rounded-xl border border-border bg-white px-4 text-base outline-none focus:border-red focus:ring-2 focus:ring-red/15" />
-            <button type="submit" disabled={busy || !typed.trim()} className="min-h-12 rounded-full bg-red px-5 text-base font-semibold text-white shadow-xs transition-all hover:brightness-105 disabled:opacity-50">
+      {/* Big bottom input bar with large mic icon on the right */}
+      <div className="p-5 pt-3.5">
+        <form
+          onSubmit={(e) => {
+            e.preventDefault();
+            const t = typed;
+            setTyped("");
+            void ask(t);
+          }}
+          className="flex items-center gap-3"
+        >
+          <label htmlFor="op-ask" className="sr-only">
+            {L.placeholder}
+          </label>
+          <input
+            id="op-ask"
+            value={typed}
+            onChange={(e) => setTyped(e.target.value)}
+            maxLength={500}
+            disabled={phase === "recording"}
+            placeholder={phase === "recording" ? status : L.placeholder}
+            className="min-h-14 min-w-0 flex-1 rounded-2xl border border-border bg-mist/50 px-5 text-lg text-fg outline-none transition-colors focus:border-red focus:bg-white"
+          />
+          {typed.trim() && (
+            <button
+              type="submit"
+              disabled={busy}
+              className="min-h-14 shrink-0 rounded-2xl bg-fg px-6 text-base font-semibold text-white transition-colors hover:bg-teal disabled:opacity-50"
+            >
               {L.send}
             </button>
-          </form>
-        )}
-        <div className="grid grid-cols-[1fr_auto_1fr] items-center gap-3">
-          <button type="button" onClick={() => setKeyboard((k) => !k)} aria-pressed={keyboard} className="min-h-11 justify-self-start rounded-full border border-border bg-white px-4 text-sm font-semibold text-fg transition-colors hover:bg-mist">
-            <span aria-hidden="true">{keyboard ? "🎙️ " : "⌨️ "}</span>
-            {keyboard ? L.mic : L.type}
+          )}
+          <button
+            type="button"
+            onClick={phase === "recording" ? stopRecording : startRecording}
+            disabled={busy}
+            aria-pressed={phase === "recording"}
+            aria-label={phase === "recording" ? L.stop : L.tap}
+            title={status}
+            className={`grid size-16 shrink-0 place-items-center rounded-2xl text-white shadow-md transition-transform active:scale-95 disabled:opacity-60 sm:size-18 ${
+              phase === "recording" ? "animate-mic bg-fg" : "bg-red hover:brightness-105"
+            }`}
+          >
+            {phase === "recording" ? (
+              <span className="block size-6 rounded-sm bg-white" aria-hidden="true" />
+            ) : (
+              <svg viewBox="0 0 24 24" className="size-8" fill="none" stroke="currentColor" strokeWidth={2.2} aria-hidden="true">
+                <rect x="9" y="3" width="6" height="11" rx="3" fill="currentColor" />
+                <path d="M5 11a7 7 0 0 0 14 0M12 18v3" strokeLinecap="round" />
+              </svg>
+            )}
           </button>
-          <div className="flex flex-col items-center gap-2">
-            <button
-              type="button"
-              onClick={phase === "recording" ? stopRecording : startRecording}
-              disabled={busy}
-              aria-pressed={phase === "recording"}
-              aria-label={phase === "recording" ? L.stop : L.tap}
-              className={`grid size-24 place-items-center rounded-full text-white shadow-lg transition-all active:scale-95 disabled:opacity-60 sm:size-28 ${phase === "recording" ? "animate-mic bg-fg" : "bg-red hover:brightness-105"}`}
-            >
-              {phase === "recording" ? (
-                <span className="block size-8 rounded-md bg-white" aria-hidden="true" />
-              ) : (
-                <svg viewBox="0 0 24 24" className="size-11" fill="none" stroke="currentColor" strokeWidth={2.2} aria-hidden="true">
-                  <rect x="9" y="3" width="6" height="11" rx="3" fill="currentColor" />
-                  <path d="M5 11a7 7 0 0 0 14 0M12 18v3" strokeLinecap="round" />
-                </svg>
-              )}
-            </button>
-            <span className="text-center text-sm font-semibold text-fg" aria-live="polite">
-              {status}
-            </span>
-          </div>
-          <span />
-        </div>
+        </form>
+        <p className="mt-2 text-right text-xs font-medium text-slate" aria-live="polite">
+          {status}
+        </p>
       </div>
     </section>
   );

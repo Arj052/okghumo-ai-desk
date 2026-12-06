@@ -2,33 +2,41 @@
 
 import { useState } from "react";
 
-/** Role cards for account setup (Lovable design). The business list appears only when Operator is picked. */
+/** Role cards for account setup: Customer, Travel agency, or Operator (with company name input). */
 
 const ROLES = [
-  { id: "customer", title: "Customer", blurb: "I want to raft, jump and fly. Let's go." },
-  { id: "agency", title: "Travel agency", blurb: "I book groups and need quick prices, slots and rules." },
-  { id: "operator", title: "Operator / owner", blurb: "I run the activities and confirm bookings." },
+  { id: "customer", title: "Customer", blurb: "Book activities, check slots, and ask questions." },
+  { id: "agency", title: "Travel agency", blurb: "Manage group bookings, rates, and requests." },
+  { id: "operator", title: "Operator", blurb: "Run your adventure company and confirm bookings." },
 ] as const;
 type Role = (typeof ROLES)[number]["id"];
 
-export function RoleFields({ initialRole, initialOperator, operators }: { initialRole: Role | null; initialOperator: string | null; operators: { id: string; name: string; location: string }[] }) {
+export function RoleFields({ initialRole, initialCompany }: { initialRole: Role | null; initialCompany?: string | null }) {
   const [role, setRole] = useState<Role | null>(initialRole);
   return (
     <>
       <fieldset>
-        <legend className="text-xl font-semibold">How will you use OkGhumo?</legend>
-        <div className="mt-4 grid gap-4 sm:grid-cols-3">
+        <legend className="font-display text-lg font-bold text-fg">How will you use OkGhumo?</legend>
+        <div className="mt-3 grid gap-4 sm:grid-cols-3">
           {ROLES.map((r) => {
             const active = role === r.id;
             return (
               <label
                 key={r.id}
-                className={`relative flex min-h-32 cursor-pointer flex-col gap-2 rounded-2xl border-2 border-fg p-5 transition-transform hover:-translate-y-1 has-focus-visible:outline-2 has-focus-visible:outline-red ${active ? "bg-fg text-bg" : "bg-white"}`}
+                className={`relative flex min-h-28 cursor-pointer flex-col gap-1.5 rounded-2xl border p-5 transition-all has-focus-visible:outline-2 has-focus-visible:outline-red ${
+                  active
+                    ? "border-red bg-rose-soft/60 text-fg ring-2 ring-red/15"
+                    : "border-border bg-white text-fg hover:border-rose-border hover:bg-bg-soft"
+                }`}
               >
                 <input type="radio" name="role" value={r.id} required checked={active} onChange={() => setRole(r.id)} className="sr-only" />
-                <span className="text-2xl font-bold">{r.title}</span>
-                <span className={`text-lg ${active ? "text-bg/80" : "text-slate"}`}>{r.blurb}</span>
-                {active && <span className="absolute top-4 right-4 rounded-full bg-lime px-2 py-0.5 text-sm font-bold text-fg">Picked</span>}
+                <span className="font-display text-xl font-bold">{r.title}</span>
+                <span className="text-sm text-slate">{r.blurb}</span>
+                {active && (
+                  <span className="absolute top-4 right-4 rounded-full bg-red px-2.5 py-0.5 text-xs font-semibold text-white">
+                    Selected
+                  </span>
+                )}
               </label>
             );
           })}
@@ -36,20 +44,21 @@ export function RoleFields({ initialRole, initialOperator, operators }: { initia
       </fieldset>
 
       {role === "operator" && (
-        <fieldset className="max-w-xl rounded-2xl border-2 border-fg bg-mist p-5">
-          <legend className="px-1 text-lg font-semibold">Which business do you manage?</legend>
-          <div className="mt-2 grid gap-2">
-            {operators.map((o) => (
-              <label key={o.id} className="flex min-h-14 cursor-pointer items-center gap-3 rounded-xl border-2 border-fg bg-white px-4 text-lg has-checked:bg-lime">
-                <input type="radio" name="operatorId" value={o.id} required defaultChecked={initialOperator === o.id} className="size-5 accent-fg" />
-                <span>
-                  {o.name} <span className="text-slate">· {o.location}</span>
-                </span>
-              </label>
-            ))}
-          </div>
-          <p className="mt-2 text-base text-slate">Demo shortcut: in a real product the business would be verified.</p>
-        </fieldset>
+        <div className="max-w-xl rounded-2xl border border-rose-border bg-bg-soft p-5">
+          <label className="grid gap-2 text-base font-semibold text-fg">
+            Your company name
+            <input
+              type="text"
+              name="companyName"
+              required
+              minLength={2}
+              maxLength={100}
+              defaultValue={initialCompany ?? ""}
+              placeholder="e.g. Himalayan Trails Adventures"
+              className="min-h-12 rounded-xl border border-border bg-white px-4 text-base font-normal text-fg outline-none focus:border-red focus:ring-2 focus:ring-red/15"
+            />
+          </label>
+        </div>
       )}
     </>
   );
