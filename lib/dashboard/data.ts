@@ -15,6 +15,8 @@ export type DashTicket = TicketRow & {
   customer_words: string | null;
   ai_said: string | null;
   open_holds: number;
+  /** The operator's latest button press on this ticket, if any. */
+  decision: "approve" | "decline" | "callback" | "done" | null;
 };
 
 export type Promise_ = { ticket_id: string; at: string; text: string; done: boolean; customer_name: string | null };
@@ -93,6 +95,7 @@ export async function loadDashboard(operatorId: string, customerId?: string | nu
       customer_words: lastCustomer?.content ?? null,
       ai_said: lastAi?.content ?? null,
       open_holds: holds.filter((h) => h.ticket_id === t.id).length,
+      decision: (events.filter((e) => e.ticket_id === t.id && e.actor === "operator" && ["approve", "decline", "callback", "done"].includes(e.event)).at(-1)?.event ?? null) as DashTicket["decision"],
     };
   });
 

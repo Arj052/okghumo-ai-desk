@@ -32,8 +32,10 @@ export async function Dashboard({ searchParams }: { searchParams: Promise<Record
   const customerId = typeof sp.customer === "string" ? sp.customer : null;
   const d = await loadDashboard(user.operatorId, customerId);
 
-  const needsNow = d.tickets.filter((t) => t.status === "needs_human");
-  const waiting = d.tickets.filter((t) => t.status === "pending_operator");
+  // Tickets the operator already acted on (approve, reject, call back, done) go to "Handled" at the bottom.
+  const needsNow = d.tickets.filter((t) => t.status === "needs_human" && !t.decision);
+  const waiting = d.tickets.filter((t) => t.status === "pending_operator" && !t.decision);
+  const handled = d.tickets.filter((t) => t.decision).sort((a, b) => (a.decision === "callback" ? -1 : 0) - (b.decision === "callback" ? -1 : 0));
   const filtered = filterTickets(d.tickets, filter);
 
   return (
@@ -71,6 +73,7 @@ export async function Dashboard({ searchParams }: { searchParams: Promise<Record
             <>
               <TicketList title={`! ${L.needsNow}`} tickets={needsNow} labels={L} lang={lang} tone="red" />
               <TicketList title={`⏳ ${L.waitingList}`} tickets={waiting} labels={L} lang={lang} tone="amber" />
+              {handled.length > 0 && <TicketList title={lang === "hi" ? "✓ निपटाए गए" : "✓ Handled"} tickets={handled.slice(0, 20)} labels={L} lang={lang} tone="plain" />}
             </>
           ) : (
             <TicketList title={filterTitle(filter, L)} tickets={filtered} labels={L} lang={lang} tone="plain" showAll />

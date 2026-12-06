@@ -14,7 +14,7 @@ import { SupabaseStore } from "@/lib/tools/supabaseStore";
  * their operator_id, and writes a ticket_events row so the customer's view updates too.
  */
 
-export type ActionState = { ok: boolean; message?: string } | null;
+export type ActionState = { ok: boolean; message?: string; action?: "callback" | "approve" | "decline" | "done" } | null;
 
 async function requireOperator() {
   const user = await getCurrentUser();
@@ -58,7 +58,7 @@ export async function ticketAction(_prev: ActionState, formData: FormData): Prom
     }
     await db.from("ticket_events").insert({ ticket_id: ticket.id, actor: "operator", event: input.action, detail: input.note ? { note: input.note } : {} });
     revalidatePath("/operator");
-    return { ok: true };
+    return { ok: true, action: input.action };
   } catch {
     return { ok: false, message: "error" };
   }
