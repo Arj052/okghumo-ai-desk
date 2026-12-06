@@ -130,7 +130,7 @@ export function CustomerHome({
       </a>
 
       {/* Section nav */}
-      <nav aria-label="Page sections" className="sticky top-[4.25rem] z-30 border-b border-[var(--ink)]/10 bg-[var(--paper)]/90 backdrop-blur">
+      <nav aria-label="Page sections" className="sticky top-0 z-30 border-b border-[var(--ink)]/10 bg-[var(--paper)]/90 backdrop-blur">
         <div className="mx-auto flex max-w-7xl items-center gap-6 px-5 py-3">
           <span className="font-[family-name:var(--f-display)] text-lg font-extrabold tracking-tight">OKGHUMO</span>
           <ul className="hidden gap-6 text-sm md:flex">
@@ -141,15 +141,21 @@ export function CustomerHome({
           <button type="button" onClick={() => setMobileNav((v) => !v)} aria-expanded={mobileNav} aria-controls="okg-mnav" className="ml-auto min-h-11 rounded-full border border-[var(--ink)]/20 px-4 text-sm md:hidden">
             Menu
           </button>
-          <button type="button" onClick={() => setChatOpen(true)} className="okg-btn ml-auto hidden md:inline-flex">
-            Ask OkGhumo
-          </button>
+          <div className="ml-auto hidden items-center gap-5 text-sm md:flex">
+            <a href="/welcome?change=1" className="okg-link">Switch role</a>
+            <form action="/auth/sign-out" method="post"><button className="okg-link">Sign out</button></form>
+            <button type="button" onClick={() => setChatOpen(true)} className="okg-btn">Ask OkGhumo</button>
+          </div>
         </div>
         {mobileNav && (
           <ul id="okg-mnav" className="grid gap-1 border-t border-[var(--ink)]/10 px-5 py-3 md:hidden">
             {[["#adventures", "Adventures"], ["#how", "How it works"], ["#departures", "Departures"], ["#regions", "Regions"]].map(([h, l]) => (
               <li key={h}><a href={h} onClick={() => setMobileNav(false)} className="block min-h-11 py-2">{l}</a></li>
             ))}
+            <li className="mt-1 flex gap-5 border-t border-[var(--ink)]/10 pt-3 text-sm">
+              <a href="/welcome?change=1" className="block min-h-11 py-2">Switch role</a>
+              <form action="/auth/sign-out" method="post"><button className="block min-h-11 py-2">Sign out</button></form>
+            </li>
           </ul>
         )}
       </nav>
@@ -158,12 +164,13 @@ export function CustomerHome({
       <header className="relative isolate overflow-hidden">
         <video ref={videoRef} className="absolute inset-0 -z-10 h-full w-full object-cover" src={`${M}/hero.mp4`} poster={IMG("mobile-hero")} autoPlay muted loop playsInline preload="metadata" aria-hidden />
         <div className="absolute inset-0 -z-10 bg-gradient-to-b from-[#1B1F23]/55 via-[#1B1F23]/25 to-[#1B1F23]/75" />
+        <div className="absolute inset-0 -z-10 bg-gradient-to-r from-[#1B1F23]/70 via-[#1B1F23]/30 to-transparent" />
         <div className="mx-auto flex min-h-[calc(100dvh-8rem)] max-w-7xl flex-col justify-end px-5 pb-12 pt-24 text-[var(--paper)]">
           <p className="okg-hero-in font-[family-name:var(--f-mono)] text-xs tracking-[0.18em]">N 30°05′ · E 078°16′ — RISHIKESH AND BEYOND</p>
           <h1 className="okg-hero-in mt-4 max-w-4xl font-[family-name:var(--f-display)] text-[clamp(2.9rem,1.6rem+6vw,7.5rem)] font-extrabold leading-[0.92] tracking-[-0.03em]" style={{ animationDelay: "80ms" }}>
             {first ? `${first}, go` : "Go"} further than the <span className="text-[var(--ochre)]">group chat</span> dares.
           </h1>
-          <p className="okg-hero-in mt-5 max-w-xl text-lg text-[var(--paper)]/85" style={{ animationDelay: "160ms" }}>
+          <p className="okg-hero-in mt-5 max-w-xl text-lg text-[var(--paper)] [text-shadow:0_1px_12px_rgba(0,0,0,.45)]" style={{ animationDelay: "160ms" }}>
             Rafting, bungee, paragliding and desert nights across four regions. Real prices, real age and weight rules, real free slots — and a person approves every booking.
           </p>
           <div className="okg-hero-in mt-8 flex flex-wrap gap-3" style={{ animationDelay: "240ms" }}>

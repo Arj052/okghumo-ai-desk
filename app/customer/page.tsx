@@ -2,7 +2,6 @@ import type { Metadata } from "next";
 import { Bricolage_Grotesque, IBM_Plex_Mono, IBM_Plex_Sans } from "next/font/google";
 import { connection } from "next/server";
 import { Suspense } from "react";
-import { AppHeader } from "@/components/app/AppHeader";
 import { CustomerHome } from "@/components/customer/CustomerHome";
 import { getCurrentUser } from "@/lib/auth";
 import { loadDeskData } from "@/lib/desk";
@@ -25,7 +24,6 @@ async function Home() {
 export default function CustomerPage() {
   return (
     <div className={`${display.variable} ${text.variable} ${mono.variable}`}>
-      <AppHeader />
       <Suspense fallback={<p className="mx-auto max-w-7xl px-5 py-10 text-lg">Loading adventures…</p>}>
         <Home />
       </Suspense>
