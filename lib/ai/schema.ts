@@ -86,10 +86,25 @@ export function parseExtraction(raw: string | unknown): Extraction | null {
       free_text_question: null, hours_before: null, combo_activity_ids: [], extras: [], policy_topic: null, has_unrelated_part: false,
     };
     for (const [k, d] of Object.entries(defaults)) if (v[k] === undefined) v[k] = d;
+    // Off-list values fall back to safe ones instead of failing the message.
+    if (!(LANGUAGES as readonly unknown[]).includes(v.language)) v.language = "en";
+    if (typeof v.confidence !== "number") v.confidence = 0.6;
+    if (typeof v.safety_flag !== "boolean") v.safety_flag = false;
+    if (typeof v.has_unrelated_part !== "boolean") v.has_unrelated_part = false;
+    if (typeof v.group_size !== "number" || v.group_size < 1) v.group_size = null;
+    if (typeof v.hours_before !== "number") v.hours_before = null;
+    for (const k of ["combo_activity_ids", "extras"]) if (!Array.isArray(v[k])) v[k] = [];
     if (Array.isArray(v.group)) {
       v.group = v.group.map((p) => {
         const person = { label: null, age: null, weight_kg: null, height_cm: null, can_swim: null, conditions: [], has_guardian: null, can_stand_long: null, has_medical_certificate: null };
-        return p && typeof p === "object" ? { ...person, ...Object.fromEntries(Object.entries(p).filter(([, x]) => x !== undefined)) } : p;
+        if (!p || typeof p !== "object") return p;
+        const merged: Record<string, unknown> = { ...person, ...Object.fromEntries(Object.entries(p).filter(([k, x]) => x !== undefined && k in person)) };
+        // A number sent as text is a guess, not something the customer said: drop it rather than fail the whole message.
+        for (const k of ["age", "weight_kg", "height_cm"]) if (typeof merged[k] !== "number") merged[k] = null;
+        for (const k of ["can_swim", "has_guardian", "can_stand_long", "has_medical_certificate"]) if (typeof merged[k] !== "boolean") merged[k] = null;
+        if (!Array.isArray(merged.conditions)) merged.conditions = [];
+        if (merged.label != null && typeof merged.label !== "string") merged.label = null;
+        return merged;
       });
     }
   }

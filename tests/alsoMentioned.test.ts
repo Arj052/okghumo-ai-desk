@@ -1,15 +1,22 @@
 import { describe, expect, it } from "vitest";
 import { alsoMentioned } from "@/lib/ai/plan";
-import type { Activity } from "@/lib/tools/types";
+import { mentionedActivities } from "@/lib/ai/route";
+import { activities, activityById } from "@/lib/data/seed";
 
-const act = (id: string, name: string, op = "op_a") => ({ id, name, operator_id: op }) as Activity;
-const all = [act("raft", "River Rafting (9 km)"), act("bungee", "Bungee Jump (83 m)"), act("cliff", "Cliff Jumping"), act("other", "Rafting Deluxe", "op_b")];
+const ids = (a: { id: string }[]) => a.map((x) => x.id);
 
 describe("alsoMentioned", () => {
-  it("finds the operator's other named activities, not the main one or other operators", () => {
-    expect(alsoMentioned("price of river rafting for 4 and can Rohan do the bungee?", all, all[1]).map((a) => a.id)).toEqual(["raft"]);
+  it("finds the other named activities, not the main one", () => {
+    expect(ids(alsoMentioned("price of river rafting for 4 and can Rohan do the bungee?", activities, activityById("bungee_rishikesh")!))).toEqual(["rafting_9km"]);
   });
   it("does not match generic words or partial words", () => {
-    expect(alsoMentioned("we love the river and jump around", all, all[1])).toEqual([]);
+    expect(alsoMentioned("we love the river and jump around", activities, activityById("bungee_rishikesh")!)).toEqual([]);
+  });
+  it("names activities across regions, in order", () => {
+    expect(ids(mentionedActivities("rafting in Rishikesh, paragliding in Bir, scuba in Andaman and a camel safari", activities))).toEqual(["rafting_9km", "paragliding_bir", "scuba_andaman", "camel_safari"]);
+  });
+  it("reads Hindi and keeps bamboo rafting apart", () => {
+    expect(ids(mentionedActivities("मुझे पैराग्लाइडिंग करनी है बीर में", activities))).toEqual(["paragliding_bir"]);
+    expect(ids(mentionedActivities("bamboo rafting in Periyar", activities))).toEqual(["bamboo_rafting"]);
   });
 });

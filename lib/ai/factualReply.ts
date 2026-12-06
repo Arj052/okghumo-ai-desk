@@ -33,11 +33,28 @@ export function factualReply(facts: Record<string, unknown>, lang: Lang): string
     parts.push(lang === "en" ? `Everyone fits the ${name} rules.` : `Sab log ${name} ke rules mein fit hain.`);
   }
 
+  // Someone asked about rules but we could not settle it: state the published limits.
+  const rules = (facts.activity as { rules?: Record<string, unknown> } | null)?.rules;
+  if (!blocked.length && elig.length && !elig.every((e) => e.result === "eligible") && rules) {
+    const r: string[] = [];
+    if (typeof rules.min_age === "number") r.push(lang === "en" ? `minimum age ${rules.min_age}` : `kam se kam ${rules.min_age} saal`);
+    if (typeof rules.max_age === "number") r.push(lang === "en" ? `maximum age ${rules.max_age}` : `zyada se zyada ${rules.max_age} saal`);
+    if (typeof rules.min_weight_kg === "number" && typeof rules.max_weight_kg === "number") r.push(`${rules.min_weight_kg}-${rules.max_weight_kg} kg`);
+    if (r.length) parts.push(lang === "en" ? `${name ?? "This activity"} rules: ${r.join(", ")}.` : `${name ?? "Is activity"} ke rules: ${r.join(", ")}.`);
+  }
+
   const quote = (facts.quote ?? null) as { total_inr?: unknown } | null;
   if (quote && typeof quote.total_inr === "number" && quote.total_inr > 0 && name && !blocked.length) {
     parts.push(lang === "en" ? `${name} comes to ${inr(quote.total_inr)} in total.` : `${name} ka total ${inr(quote.total_inr)} hai.`);
   }
 
+  // Still nothing: the price alone is a real answer.
+  const a = (facts.activity ?? null) as { price_inr?: unknown; price_unit?: unknown; location?: unknown } | null;
+  if (!parts.length && name && typeof a?.price_inr === "number") {
+    const unit = str(a.price_unit)?.replace(/_/g, " ") ?? "";
+    const where = str(a.location);
+    parts.push(lang === "en" ? `${name}${where ? ` in ${where}` : ""} is ${inr(a.price_inr)} ${unit}.` : `${name}${where ? ` (${where})` : ""} ${inr(a.price_inr)} ${unit} hai.`);
+  }
   if (!parts.length) return null;
   const hold = (facts.hold ?? null) as { requested?: unknown } | null;
   const tail =

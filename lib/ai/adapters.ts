@@ -64,8 +64,10 @@ export function sarvamAdapter(apiKey = process.env.SARVAM_API_KEY): ChatModel | 
     provider: "sarvam",
     async complete(req: ChatRequest): Promise<ChatResult> {
       const started = Date.now();
-      let res: Response;
-      try {
+      let res: Response | null = null;
+      // Busy (429) or a server hiccup: wait briefly and try again, so a burst of users never sees an error.
+      for (let attempt = 0; attempt < 4; attempt++) {
+        if (attempt) await new Promise((r) => setTimeout(r, 700 * 2 ** (attempt - 1) + Math.random() * 300));
         res = await fetch(`${config.sarvam.baseUrl}/v1/chat/completions`, {
           method: "POST",
           headers: {
@@ -91,10 +93,10 @@ export function sarvamAdapter(apiKey = process.env.SARVAM_API_KEY): ChatModel | 
               : {}),
           }),
           signal: AbortSignal.timeout(config.ai.timeoutMs),
-        });
-      } catch {
-        throw new ProviderError("sarvam", null, "Sarvam request failed");
+        }).catch(() => null);
+        if (res && res.status !== 429 && res.status < 500) break;
       }
+      if (!res) throw new ProviderError("sarvam", null, "Sarvam request failed");
       if (!res.ok) throw new ProviderError("sarvam", res.status, `Sarvam returned ${res.status}: ${(await res.text().catch(() => "")).slice(0, 300)}`);
       const body = (await res.json()) as {
         choices?: { message?: { content?: string | null }; finish_reason?: string }[];

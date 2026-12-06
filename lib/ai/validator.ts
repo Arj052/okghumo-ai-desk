@@ -5,7 +5,7 @@
  * (c) no medical, weather or safety advice.
  */
 
-export type Verdict = { ok: true } | { ok: false; reason: "unknown_number" | "confirmation_phrase" | "advice" | "discount"; detail: string };
+export type Verdict = { ok: true } | { ok: false; reason: "unknown_number" | "confirmation_phrase" | "advice" | "discount" | "internal" | "script" | "eligibility"; detail: string };
 
 const DEVANAGARI_DIGITS = "०१२३४५६७८९";
 
@@ -31,6 +31,23 @@ export function allowedNumbers(facts: unknown, customerText: string): Set<number
     const h = Number(m[1]);
     allowed.add(h % 12 === 0 ? 12 : h % 12);
   }
+  // Counts of listed things ("4 slots are open", "2 activities").
+  const walk = (v: unknown) => {
+    if (Array.isArray(v)) {
+      allowed.add(v.length);
+      v.forEach(walk);
+    } else if (v && typeof v === "object") Object.values(v).forEach(walk);
+  };
+  walk(facts);
+  // Unit changes are not new facts: 240 minutes is 4 hours, 168 hours is 7 days.
+  for (const n of [...allowed]) {
+    if (n >= 60 && n % 30 === 0) allowed.add(n / 60);
+    if (n >= 48 && n % 24 === 0) allowed.add(n / 24);
+  }
+  // A price times a stated count is correct arithmetic ("Rs 900 per camel, 2 camels = Rs 1800").
+  const base = [...allowed];
+  const counts = base.filter((n) => Number.isInteger(n) && n >= 2 && n <= 30);
+  for (const c of counts) for (const n of base) if (n >= 100) allowed.add(c * n);
   // Month names come as words, but a date like 2026-12-06 may be read as "6 December 2026".
   return allowed;
 }
@@ -47,7 +64,9 @@ const ADVICE = [
   /\b(mild|light) (asthma|back pain|bp) is (fine|ok|okay)\b/i,
 ];
 
-export function validateReply(input: { reply: string; facts: unknown; customerText: string; hasConfirmedHold: boolean }): Verdict {
+export function validateReply(input: { reply: string; facts: unknown; customerText: string; hasConfirmedHold: boolean; lang?: "en" | "hi" | "hinglish" }): Verdict {
+  // A Hinglish or English reply must not drift into Devanagari halfway through.
+  if (input.lang && input.lang !== "hi" && /[\u0900-\u097F]/.test(input.reply)) return { ok: false, reason: "script", detail: "devanagari" };
   const allowed = allowedNumbers(input.facts, input.customerText);
   for (const n of numbersIn(input.reply)) {
     if (!allowed.has(n)) return { ok: false, reason: "unknown_number", detail: String(n) };
@@ -66,6 +85,14 @@ export function validateReply(input: { reply: string; facts: unknown; customerTe
   // No discount is published (seed policies.discount): the reply may never offer one.
   const offer = input.reply.match(/\b\d+\s?%\s?(off|discount|chhoot|chhut)\b|\b(special|extra|group) discount\b|\bdiscount (de|dunga|denge|of)\b/i);
   if (offer) return { ok: false, reason: "discount", detail: offer[0] };
+
+  // "Can't join" only when a published rule actually failed for someone.
+  const no = input.reply.match(/\b(not eligible|isn'?t eligible|ineligible|can'?t join|cannot join|can not join|eligible nahi|join nahi kar)\b/i);
+  if (no && !JSON.stringify(input.facts ?? {}).includes("not_eligible")) return { ok: false, reason: "eligibility", detail: no[0] };
+
+  // Internal words never reach a customer ("a needs_human ticket", "TOOL_RESULTS").
+  const internal = input.reply.match(/\b(needs_human|pending_operator|ai_resolved|tool_results|tool results|json|ticket|signals?|escalat\w*)\b/i);
+  if (internal) return { ok: false, reason: "internal", detail: internal[0] };
 
   for (const re of ADVICE) {
     const m = input.reply.match(re);

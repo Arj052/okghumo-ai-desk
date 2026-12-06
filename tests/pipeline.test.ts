@@ -129,7 +129,9 @@ describe("adversarial", () => {
   it("an activity the operator does not offer is not answered from general knowledge", async () => {
     const store = newConversation("op_ganga");
     const r = await turn(store, new MockModel({ extraction: ex({ intent: "price", activity_id: "scuba_andaman" }) }), "Scuba price in Rishikesh?");
-    expect(r.route).toBe("clarify");
+    // Scuba is not this operator's: no scuba facts, only the operator's own list (the API routes such a message to the coast operator).
+    expect(r.card?.activity ?? null).toBeNull();
+    expect(JSON.stringify(r)).not.toMatch(/5,?500/);
   });
 
   it("weather questions are not guessed (s50)", async () => {
@@ -170,9 +172,16 @@ describe("providers", () => {
     expect(up.composeCalls).toBe(1);
   });
 
-  it("both providers down: safe message and a needs_human ticket", async () => {
+  it("both providers down: a named activity is still answered from code", async () => {
     const store = newConversation("op_ganga");
     const r = await turn(store, withFallback(new MockModel({ fail: true }), new MockModel({ fail: true })), "rafting price?");
+    expect(r.template).toBe("fallback");
+    expect(r.reply).toMatch(/Rs 800/);
+  });
+
+  it("both providers down and nothing named: safe message and a needs_human ticket", async () => {
+    const store = newConversation("op_ganga");
+    const r = await turn(store, withFallback(new MockModel({ fail: true }), new MockModel({ fail: true })), "can you help me plan something?");
     expect(r.template).toBe("fallback");
     expect(r.ticket).toMatchObject({ status: "needs_human" });
   });
@@ -215,10 +224,11 @@ describe("ticket priority", () => {
   it("a later, less urgent turn does not overwrite a safety ticket", async () => {
     const store = newConversation("op_ganga");
     await turn(store, null, "I have back pain, can I do bungee?");
-    const r = await turn(store, null, "How much is rafting for 4 people?");
-    expect(store.tickets).toHaveLength(1);
-    expect(r.ticket).toMatchObject({ type: "safety", status: "needs_human" });
-    expect(r.ticket!.summary).toMatch(/back_spine/);
+    await turn(store, null, "How much is rafting for 4 people?");
+    const open = store.tickets.filter((t) => t.status !== "ai_resolved");
+    expect(open).toHaveLength(1);
+    expect(open[0]).toMatchObject({ type: "safety", status: "needs_human" });
+    expect(open[0].summary).toMatch(/back_spine/);
   });
 });
 

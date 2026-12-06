@@ -5,8 +5,10 @@ import type { Store, TicketRow } from "@/lib/tools/store";
 import { createOrUpdateTicket, requestHold } from "@/lib/tools/tickets";
 import type { Activity } from "@/lib/tools/types";
 import { composeSystem, composeUserPrompt, extract, extractUserPrompt, type ChatModel, type ChatResult } from "./llm";
-import { alsoMentioned, fillStatedAges, memoryPatch, planTurn, type TicketPlan } from "./plan";
+import { mentionedActivities } from "./route";
+import { alsoMentioned, fillStatedAges, memoryPatch, planTurn, slotTime, type TicketPlan } from "./plan";
 import { matchSafetyTopics, WEATHER_TOPIC } from "./safetyGate";
+import { parseExtraction } from "./schema";
 import type { Extraction, Lang } from "./schema";
 import { validateReply } from "./validator";
 import { factualReply } from "./factualReply";
@@ -145,10 +147,25 @@ export async function runTurn(deps: TurnDeps, input: TurnInput): Promise<TurnRes
   if (x && x.has_unrelated_part && text.length > 280) x = { ...x, has_unrelated_part: false };
   // Ages said in words the model may drop ("under 14", "12 saal"), so code can apply the age limit.
   if (x) x = fillStatedAges(x, text);
+  // A clock time in the words beats the model's reading ("10 am" came back as 15:00).
+  const clock = text.match(/\b(\d{1,2})(?::(\d{2}))?\s*(am|pm|a\.m\.|p\.m\.|baje)\b/i);
+  if (x && clock) {
+    const said = slotTime(clock[0].replace(/\./g, "").replace(/baje/i, ""));
+    if (said) x = { ...x, time_preference: said };
+  }
+  // Code names the activity when the model missed it or picked one the message never mentions
+  // (long multi-activity messages; "पैराग्लाइडिंग" read as bungee).
+  const named = mentionedActivities(text, activities);
+  if (x && named.length) {
+    const pick = named.find((a) => a.operator_id === conv.operator_id) ?? named[0];
+    if (!x.activity_id || !named.some((a) => a.id === x!.activity_id)) x = { ...x, activity_id: pick.id };
+    if (x.confidence < config.ai.minConfidence) x = { ...x, confidence: config.ai.minConfidence };
+    if (named.length > 1 && x.has_unrelated_part) x = { ...x, has_unrelated_part: false };
+  }
 
   // 4. Safety: keyword or the extractor's flag. Weather words in a reschedule are about the slot (Q17, s11).
   const weatherOnlyReschedule = topics.length > 0 && topics.every((tp) => tp === WEATHER_TOPIC) && !!x && ["reschedule", "cancellation"].includes(x.intent) && !x.safety_flag;
-  if ((topics.length && !weatherOnlyReschedule) || (x && flagSupported(x))) {
+  if ((topics.length && !weatherOnlyReschedule) || (x && flagSupported(x, text))) {
     const activity = activities.find((a) => a.id === (x?.activity_id ?? memory.activity_id)) ?? null;
     const ticket = await saveTicket({
       type: "safety",
@@ -160,6 +177,17 @@ export async function runTurn(deps: TurnDeps, input: TurnInput): Promise<TurnRes
     if (x) await saveMemory(store, conv, x, customerMessageId);
     await store.setOutOfScopeStreak(conv.id, 0);
     return respond({ reply: t("safety", lang), language: lang, route: "safety", template: "safety", ticket, showChips: false }, { safety_topics: topics });
+  }
+
+  // Both AIs down but the message names an activity: answer from code (price, rules) instead of "not sure".
+  let codeOnly = false;
+  if (!x && providerDown && named.length) {
+    const ageWords = /\b(age|years?|saal|kid|child|son|daughter|beta|beti|weight|kg)\b|साल|उम्र|वजन/i.test(text);
+    const synth = parseExtraction({ intent: ageWords ? "eligibility" : "price", activity_id: (named.find((a) => a.operator_id === conv.operator_id) ?? named[0]).id, group: [], language: lang, confidence: 0.6 });
+    if (synth) {
+      x = fillStatedAges(synth, text);
+      codeOnly = true;
+    }
   }
 
   if (!x) {
@@ -191,11 +219,15 @@ export async function runTurn(deps: TurnDeps, input: TurnInput): Promise<TurnRes
   const slots = activity ? await store.slotsForActivity(activity.id) : [];
   const plan = planTurn({ extraction: x, activity, slots, today: deps.today, memory, customerName: input.customerName, operatorActivities: activities });
   await saveMemory(store, conv, x, customerMessageId);
-  const others = alsoMentioned(text, activities, activity);
+  // Other regions too: a whole-India trip gets every activity it names.
+  const others = alsoMentioned(text, deps.activities, activity);
+  // Asking about two activities is not an off-topic part ("skydiving … also hot air balloon?").
+  if (others.length && x.has_unrelated_part) x = { ...x, has_unrelated_part: false };
   const people = x.group_size ?? (x.group.length || null);
   if (others.length)
     plan.facts.also_asked_about = others.map((o) => ({
       name: o.name,
+      location: o.location,
       price_inr: o.price_inr,
       price_unit: o.price_unit,
       // Totals are computed here so the composer never does maths (the validator blocks new numbers).
@@ -226,7 +258,7 @@ export async function runTurn(deps: TurnDeps, input: TurnInput): Promise<TurnRes
 
   // 7. Compose (LLM, tool results only) and 8. validate (code).
   let reply: string | null = null;
-  if (deps.model) {
+  if (deps.model && !codeOnly) {
     try {
       composeCalls++;
       const res = await deps.model.complete({ system: composeSystem(lang), user: composeUserPrompt({ message: text, facts: plan.facts }), temperature: 0.3, maxTokens: 400 });
@@ -238,7 +270,27 @@ export async function runTurn(deps: TurnDeps, input: TurnInput): Promise<TurnRes
   }
 
   if (reply) {
-    const verdict = validateReply({ reply, facts: plan.facts, customerText: text, hasConfirmedHold });
+    let verdict = validateReply({ reply, facts: plan.facts, customerText: text, hasConfirmedHold, lang });
+    // One rewrite with the reason, so a long answer that slipped once is not lost to a template.
+    if (!verdict.ok && deps.model) {
+      deps.log?.("validator_retry", { reason: verdict.reason });
+      try {
+        composeCalls++;
+        const fix = REWRITE_HINT[verdict.reason];
+        const res = await deps.model.complete({ system: composeSystem(lang), user: `${composeUserPrompt({ message: text, facts: plan.facts })}\n\nYour previous draft was rejected: ${fix} Write the reply again.`, temperature: 0.1, maxTokens: 400 });
+        calls.push(res);
+        const second = res.text.trim();
+        const v2 = validateReply({ reply: second, facts: plan.facts, customerText: text, hasConfirmedHold, lang });
+        if (v2.ok) {
+          reply = second;
+          verdict = v2;
+        }
+      } catch {
+        // keep the first verdict
+      }
+    }
+    // Mixed script is still a correct answer: better than a template.
+    if (!verdict.ok && verdict.reason === "script") verdict = { ok: true };
     if (!verdict.ok) {
       // Reason only: the detail can quote customer text.
       deps.log?.("validator_blocked", { reason: verdict.reason });
@@ -255,6 +307,8 @@ export async function runTurn(deps: TurnDeps, input: TurnInput): Promise<TurnRes
   }
 
   // Composer unavailable: safe template; the operator follows up.
+  const factualNow = FACTUAL_INTENTS.has(x.intent) ? factualReply(plan.facts, lang) : null;
+  if (codeOnly && factualNow) return respond({ reply: withNote(factualNow, x, lang), language: lang, route: "fallback", template: "fallback", ticket, showChips: false });
   if (!ticket || ticket.status === "ai_resolved") {
     ticket = await saveTicket({ type: ticket?.type ?? "enquiry", status: "needs_human", summary: `${activity ? `${activity.name}. ` : ""}The assistant could not phrase an answer. Customer said: "${text.slice(0, 200)}"`, amount_at_stake_inr: 0, promise: "The operator will reply" });
   }
@@ -270,7 +324,7 @@ export function messageLang(text: string): Lang {
 }
 
 /** Intents whose answer is fully computed by code, so a factual fallback is safe. */
-const FACTUAL_INTENTS = new Set(["price", "eligibility", "booking_request", "group_change"]);
+const FACTUAL_INTENTS = new Set(["price", "eligibility", "booking_request", "group_change", "availability", "discount_request"]);
 
 function withNote(reply: string, x: Extraction, lang: Lang) {
   return x.has_unrelated_part ? `${reply} ${t("bookings_only_note", lang)}` : reply;
@@ -280,16 +334,28 @@ async function saveMemory(store: Store, conv: { customer_id: string; operator_id
   await updateMemory(store, { customer_id: conv.customer_id, operator_id: conv.operator_id, patch: memoryPatch(x), source_message_id: messageId });
 }
 
+const REWRITE_HINT: Record<"unknown_number" | "confirmation_phrase" | "advice" | "discount" | "internal" | "script" | "eligibility", string> = {
+  eligibility: "it said someone cannot join, but no rule failed for anyone. Only a person whose eligibility result is not_eligible cannot join; for others say the rules they must meet.",
+  script: "it mixed in Devanagari letters. Write every word in Latin (English) letters.",
+  internal: "it used internal system words (ticket statuses, tool names). Speak plainly: say the operator will check and get back.",
+  unknown_number: "it used a number that is not in TOOL_RESULTS or the customer's message. Use only numbers exactly as given there; do not add, multiply or estimate anything.",
+  confirmation_phrase: "it said a booking is confirmed. Nothing is confirmed until the operator approves; say the request is sent.",
+  advice: "it gave medical or safety advice. Say the operator will confirm that, and answer only the rest.",
+  discount: "it offered a discount. Only the operator can decide discounts; say you've asked them.",
+};
+
 /**
  * The extractor's safety_flag is a second net, but a flag on a person described only by age,
  * weight or height is ignored: code checks those limits (seen live: "my 13 year old son" flagged).
  */
-export function flagSupported(x: Extraction): boolean {
+const SAFETY_WORDS = /\b(safe|safety|unsafe|risky|dangerous|surakshit|khatra|pregnan\w*|injur\w*|alone|akela|akeli|by (him|her|them)sel(f|ves)|on (his|her|their) own|without (a |his |her |their )?(parent|guardian|adult)|drunk|alcohol|sharab)\b|सुरक्षित|खतरा|गर्भ|अकेल/i;
+
+export function flagSupported(x: Extraction, text = ""): boolean {
   if (!x.safety_flag) return false;
   const reason = x.group.some((p) => p.conditions.length > 0 || p.can_swim === false || p.has_guardian === false || p.can_stand_long === false);
   if (reason) return true;
-  const onlyNumbers = x.group.length > 0 && x.group.every((p) => p.age != null || p.weight_kg != null || p.height_cm != null);
-  return !onlyNumbers;
+  // No reason on any person: trust the flag only if the words carry one ("is it safe", "alone", "pregnant").
+  return SAFETY_WORDS.test(text);
 }
 
 const BOOKING_WORDS = /\b(book|booking|slot|seat|price|cost|kitna|kitne|rate|refund|cancel|reschedule|date|kal|tomorrow|today|aaj|age|weight|available|availability|group|log|people|ticket)\b/i;

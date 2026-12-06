@@ -6,6 +6,7 @@ import { calculateRefund, checkChangeNotice, type Refund } from "@/lib/tools/ref
 import type { TicketStatus, TicketType } from "@/lib/tools/store";
 import type { Activity, Person, Slot } from "@/lib/tools/types";
 import type { Extraction } from "./schema";
+import { mentionedActivities } from "./route";
 
 /**
  * Code decides (brief 7.4 step 5, 7.5 "Tickets"): runs the pure tools for one turn and decides the
@@ -58,6 +59,14 @@ export function planTurn(ctx: PlanContext): TurnPlan {
   const date = x.date ?? (typeof ctx.memory.date === "string" ? ctx.memory.date : null);
 
   if (!a) {
+    // No activity named: answer from the operator's list instead of asking back.
+    const ops = (ctx.operatorActivities ?? []).filter((o) => o.bookable !== false);
+    if (ops.length && (x.intent === "cancellation" || x.policy_topic === "cancellation" || x.hours_before != null)) {
+      facts.cancellation_depends_on_activity = ops.filter((o) => o.cancellation && "tiers" in o.cancellation).slice(0, 3).map((o) => ({ name: o.name, cancellation: o.cancellation }));
+      facts.note = "Cancellation rules differ by activity; give these and ask which activity they booked.";
+      signals.push({ type: "enquiry", status: "ai_resolved", why: "Cancellation rules by activity" });
+      return finish(facts, signals, null, memory, ctx, 1);
+    }
     // No activity: in-domain questions without data go to the operator; booking questions need one.
     if (x.intent === "other_in_domain" || x.intent === "policy_question") {
       signals.push({ type: "enquiry", status: "pending_operator", why: "Not in the data", promise: "Ask the operator and call the customer back" });
@@ -66,6 +75,12 @@ export function planTurn(ctx: PlanContext): TurnPlan {
     }
     if (x.intent === "complaint") {
       signals.push({ type: "complaint", status: "needs_human", why: "Complaint", promise: "The operator will call back about the complaint" });
+      return finish(facts, signals, null, memory, ctx, 1);
+    }
+    if (ops.length && ["price", "availability", "eligibility", "booking_request", "group_change", "discount_request"].includes(x.intent)) {
+      facts.activities_we_run_here = ops.map((o) => ({ name: o.name, location: o.location, price_inr: o.price_inr, price_unit: o.price_unit }));
+      facts.note = "No single activity was named: name a few of these with their price and ask which one they want.";
+      signals.push({ type: "enquiry", status: "ai_resolved", why: "Listed activities" });
       return finish(facts, signals, null, memory, ctx, 1);
     }
     facts.missing = ["activity"];
@@ -79,7 +94,10 @@ export function planTurn(ctx: PlanContext): TurnPlan {
   // Eligibility: whenever someone in the group is described, or the customer asks about rules.
   let elig: GroupEligibility | null = null;
   // Brief section 6 / always_human: unverified rules escalate only "when eligibility is asked".
-  if (a.bookable !== false && ["eligibility", "booking_request", "group_change"].includes(x.intent) && (people.length || x.intent === "eligibility")) {
+  // A price or availability question that gives an age, weight or height is also asking who can go.
+  const described = people.some((p) => p.age != null || p.weight_kg != null || p.height_cm != null);
+  const asksWhoCanGo = ["eligibility", "booking_request", "group_change"].includes(x.intent) || (described && a.rules_status === "published" && ["price", "availability"].includes(x.intent));
+  if (a.bookable !== false && asksWhoCanGo && (people.length || x.intent === "eligibility")) {
     elig = checkGroupEligibility(a, people.length ? people : [{}]);
     facts.eligibility = elig.people.map((p) => ({ person: p.label, result: p.result, reasons: p.reasons, missing: p.missing, requirements: p.requirements }));
     if (elig.escalate) {
@@ -162,9 +180,11 @@ export function planTurn(ctx: PlanContext): TurnPlan {
       // Nothing to book: free and open to all (Ganga Aarti), or closed for the season with no slots.
       if (a.bookable === false || (avail?.blackout && !avail.open.length)) break;
       const slot = pickSlot(avail, x.time_preference);
+      const exactTime = !x.time_preference || !/\d/.test(x.time_preference) || slot?.time === slotTime(x.time_preference);
       if (slot && !elig?.escalate && !elig?.anyNotEligible) {
         hold = { slot_id: slot.slot_id, seats: headcount, label: `${slot.date} ${slot.time}` };
         facts.hold = { requested: true, slot: slot, seats: headcount, status: "requested, the operator will confirm" };
+        if (!exactTime) facts.hold = { ...(facts.hold as object), note: "The time asked for is not an open slot; this is the nearest open one. Say so." };
       }
       signals.push({ type: "booking_request", status: "pending_operator", why: "Booking request", promise: hold ? "Ask the operator to hold the seats" : "Ask the operator about a booking" });
       break;
@@ -217,7 +237,12 @@ export function planTurn(ctx: PlanContext): TurnPlan {
 
   // Everyone asked about is below a published limit: the rule answers it, with no ticket at all (a 12-year-old and 14+ rafting).
   const ruleSaysNo = !!elig?.anyNotEligible && !elig.escalate && elig.people.every((p) => p.result === "not_eligible");
-  if (ruleSaysNo) return { facts, ticket: null, hold: null, memory, needsClarification: false };
+  if (ruleSaysNo) {
+    // Focus the answer on the rule: no slots, totals or "send their weight" for someone who cannot join.
+    for (const k of ["availability", "quote", "hold", "camels"]) delete facts[k];
+    if (Array.isArray(facts.eligibility)) facts.eligibility = (facts.eligibility as { missing?: unknown }[]).map(({ missing: _m, ...rest }) => rest);
+    return { facts, ticket: null, hold: null, memory, needsClarification: false };
+  }
   if (!signals.length && hasAnswer(facts)) signals.push({ type: "enquiry", status: "ai_resolved", why: "Answered from the data" });
   return finish(facts, signals, a, memory, ctx, headcount, quote, hold);
 }
@@ -283,14 +308,25 @@ function hasAnswer(facts: Record<string, unknown>) {
   return ["eligibility", "quote", "availability", "refund", "camels", "inventory", "weather_policy", "cancellation_policy"].some((k) => facts[k] != null);
 }
 
+/** "10 am" → "10:00", "3pm" → "15:00"; null when there is no clock time. */
+export function slotTime(pref: string): string | null {
+  const tm = pref.toLowerCase().match(/(\d{1,2})(?::(\d{2}))?\s*(am|pm)?/);
+  if (!tm) return null;
+  let h = Number(tm[1]);
+  if (tm[3] === "pm" && h < 12) h += 12;
+  if (tm[3] === "am" && h === 12) h = 0;
+  if (!tm[3] && h >= 1 && h <= 6) h += 12; // daytime: "3 baje" is 3 pm
+  return h <= 23 ? `${String(h).padStart(2, "0")}:${tm[2] ?? "00"}` : null;
+}
+
 function pickSlot(avail: Availability | null, pref: string | null) {
   if (!avail?.open.length) return null;
   if (pref) {
-    const hhmm = pref.match(/(\d{1,2}):(\d{2})/);
-    if (hhmm) {
-      const t = `${hhmm[1].padStart(2, "0")}:${hhmm[2]}`;
-      const hit = avail.open.find((s) => s.time === t);
-      if (hit) return hit;
+    // An exact slot, else the nearest open one (never silently the first slot of the day).
+    const t = slotTime(pref);
+    if (t) {
+      const mins = (v: string) => Number(v.slice(0, 2)) * 60 + Number(v.slice(3, 5));
+      return [...avail.open].sort((a, b) => Math.abs(mins(a.time) - mins(t)) - Math.abs(mins(b.time) - mins(t)) || mins(a.time) - mins(b.time))[0];
     }
     const p = pref.toLowerCase();
     const inRange = (lo: number, hi: number) => avail.open.find((s) => Number(s.time.slice(0, 2)) >= lo && Number(s.time.slice(0, 2)) < hi);
@@ -348,17 +384,7 @@ const GENERIC = new Set(["river", "course", "high", "pass", "the", "and", "with"
  */
 export function alsoMentioned(text: string, all: Activity[], main: Activity | null): Activity[] {
   if (!main) return [];
-  const t = text.toLowerCase();
-  return all
-    .filter((a) => a.operator_id === main.operator_id && a.id !== main.id)
-    .filter((a) =>
-      a.name
-        .toLowerCase()
-        .replace(/\(.*?\)/g, " ")
-        .split(/[^a-z]+/)
-        .some((w) => w.length >= 4 && !GENERIC.has(w) && new RegExp(`\\b${w}\\b`).test(t)),
-    )
-    .slice(0, 3);
+  return mentionedActivities(text, all).filter((a) => a.id !== main.id).slice(0, 4);
 }
 
 const KID = /\b(son|daughter|kid|kids|child|children|boy|girl|beta|beti|bachcha|bachha|bacche|baccha|nephew|niece|bhai|behen|sister|brother)\b|बेटा|बेटी|बच्च/i;
@@ -375,6 +401,11 @@ export function fillStatedAges(x: Extraction, text: string): Extraction {
   else {
     const m = t.match(/\b(\d{1,2})\s*(?:-|\s)?(?:saal|sal|years?|yrs?|yo|y\/o|year-old|साल)\b/) ?? t.match(/\b(?:aged?|age is|umar|umr)\s*(\d{1,2})\b/) ?? t.match(/(\d{1,2})\s*साल/);
     if (m) age = Number(m[1]);
+  }
+  // The model sometimes reads "15 year old" as 14 (it over-applies the "under N" rule): put the stated age back.
+  if (!under) {
+    const stated = [...t.matchAll(/\b(\d{1,2})\s*(?:-|\s)?(?:saal|sal|years?|yrs?|yo|year-old|साल)/g)].map((m) => Number(m[1]));
+    x = { ...x, group: x.group.map((p) => (p.age != null && !stated.includes(p.age) && stated.includes(p.age + 1) ? { ...p, age: p.age + 1 } : p)) };
   }
   if (age == null || age < 1 || age > 99) return x;
   if (x.group.length) {
