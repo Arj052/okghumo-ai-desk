@@ -78,7 +78,9 @@ export function parseCommand(raw: string, refs: ReturnType<typeof ticketRefs>): 
     seen.add(t.id + action);
     actions.push({ ticket_id: t.id, action: action as OpAction["action"], label: t.label });
   }
-  return { reply: typeof obj.reply === "string" ? obj.reply.trim() : "", actions };
+  const reply = typeof obj.reply === "string" ? obj.reply.trim() : "";
+  // The model sees short refs; the operator should see names.
+  return { reply: reply.replace(/\bT\d{1,2}\b/g, (r) => refs.get(r)?.label ?? r), actions };
 }
 
 export const commandSchema = {
