@@ -1,5 +1,6 @@
 "use client";
 
+import { speak, unlockAudio } from "@/lib/voice/player";
 import { useEffect, useRef, useState } from "react";
 
 /**
@@ -40,8 +41,6 @@ export function OperatorAssistant({ lang, briefing }: { lang: Lang; briefing: st
   const [notice, setNotice] = useState<string | null>(null);
   const [seconds, setSeconds] = useState(0);
   const recorder = useRef<MediaRecorder | null>(null);
-  const recognitionRef = useRef<{ continuous: boolean; interimResults: boolean; lang: string; onresult: ((e: { results: ArrayLike<{ isFinal: boolean; 0: { transcript: string } }> }) => void) | null; onerror: (() => void) | null; onend: (() => void) | null; start: () => void; stop: () => void } | null>(null);
-  const liveHeardRef = useRef("");
   const chunks = useRef<Blob[]>([]);
   const tick = useRef<ReturnType<typeof setInterval> | null>(null);
   const listRef = useRef<HTMLOListElement | null>(null);
@@ -55,7 +54,7 @@ export function OperatorAssistant({ lang, briefing }: { lang: Lang; briefing: st
     };
   }, []);
 
-  async function ask(text: string) {
+  async function ask(text: string, voice = false) {
     const clean = text.trim();
     if (!clean) return;
     setNotice(null);
@@ -67,6 +66,8 @@ export function OperatorAssistant({ lang, briefing }: { lang: Lang; briefing: st
       if (!res.ok) throw new Error("fail");
       const data = (await res.json()) as { reply: string };
       setMessages((m) => [...m, { from: "ai", text: data.reply }]);
+      // Asked by voice: answer by voice (Sarvam TTS).
+      if (voice) speak(data.reply, lang === "hi" ? "hi" : "en").catch(() => setNotice(L.fail));
     } catch (e) {
       setNotice(e instanceof Error && e.message === "slow" ? L.slow : L.fail);
     } finally {
@@ -81,55 +82,7 @@ export function OperatorAssistant({ lang, briefing }: { lang: Lang; briefing: st
 
   async function startRecording() {
     setNotice(null);
-    liveHeardRef.current = "";
-    const w = typeof window !== "undefined" ? (window as unknown as { SpeechRecognition?: new () => NonNullable<typeof recognitionRef.current>; webkitSpeechRecognition?: new () => NonNullable<typeof recognitionRef.current> }) : null;
-    const SR = w?.SpeechRecognition ?? w?.webkitSpeechRecognition;
-    if (SR) {
-      try {
-        const rec = new SR();
-        rec.continuous = true;
-        rec.interimResults = true;
-        rec.lang = lang === "hi" ? "hi-IN" : "en-IN";
-        rec.onresult = (e) => {
-          let full = "";
-          let hasFinal = false;
-          for (let i = 0; i < e.results.length; i++) {
-            const r = e.results[i];
-            full += r[0].transcript;
-            if (r.isFinal) hasFinal = true;
-          }
-          liveHeardRef.current = full.trim();
-          if (hasFinal && liveHeardRef.current) rec.stop();
-        };
-        rec.onerror = () => {
-          setPhase("idle");
-          setKeyboard(true);
-          setNotice(L.noMic);
-        };
-        rec.onend = () => {
-          stopTimer();
-          recognitionRef.current = null;
-          const captured = liveHeardRef.current.trim();
-          setPhase("idle");
-          if (captured) void ask(captured);
-          else setNotice(L.heardNothing);
-        };
-        recognitionRef.current = rec;
-        rec.start();
-        setSeconds(0);
-        setPhase("recording");
-        tick.current = setInterval(() => {
-          setSeconds((s) => {
-            if (s + 1 >= MAX_SECONDS) stopRecording();
-            return s + 1;
-          });
-        }, 1000);
-        return;
-      } catch {
-        // Fall through to MediaRecorder
-      }
-    }
-
+    // Sarvam handles speech (Hindi, Hinglish, English); the browser's own recognizer is unreliable across browsers.
     if (!navigator.mediaDevices?.getUserMedia || typeof MediaRecorder === "undefined") {
       setKeyboard(true);
       setNotice(L.noMic);
@@ -167,10 +120,6 @@ export function OperatorAssistant({ lang, briefing }: { lang: Lang; briefing: st
 
   function stopRecording() {
     stopTimer();
-    if (recognitionRef.current) {
-      recognitionRef.current.stop();
-      return;
-    }
     if (recorder.current?.state === "recording") recorder.current.stop();
   }
 
@@ -188,7 +137,7 @@ export function OperatorAssistant({ lang, briefing }: { lang: Lang; briefing: st
       if (!res.ok) throw new Error("fail");
       const data = (await res.json()) as { transcript: string };
       setPhase("idle");
-      await ask(data.transcript);
+      await ask(data.transcript, true);
     } catch (e) {
       setPhase("idle");
       const m = e instanceof Error ? e.message : "";
@@ -273,7 +222,11 @@ export function OperatorAssistant({ lang, briefing }: { lang: Lang; briefing: st
           )}
           <button
             type="button"
-            onClick={phase === "recording" ? stopRecording : startRecording}
+            onClick={() => {
+              unlockAudio();
+              if (phase === "recording") stopRecording();
+              else void startRecording();
+            }}
             disabled={busy}
             aria-pressed={phase === "recording"}
             aria-label={phase === "recording" ? L.stop : L.tap}

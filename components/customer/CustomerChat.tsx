@@ -2,6 +2,7 @@
 
 import { useEffect, useId, useRef, useState } from "react";
 import type { DeskActivity, DeskRequest } from "@/lib/desk";
+import { speak, stopSpeaking, unlockAudio } from "@/lib/voice/player";
 
 /**
  * Customer + travel agency desk: one chat with the OkGhumo assistant.
@@ -89,7 +90,6 @@ export function CustomerChat({ name, operators, requests: initialRequests, activ
 
   const endRef = useRef<HTMLDivElement>(null);
   const inputRef = useRef<HTMLTextAreaElement>(null);
-  const audioRef = useRef<HTMLAudioElement | null>(null);
   const recorderRef = useRef<MediaRecorder | null>(null);
   const startedAt = useRef(0);
   const closeRef = useRef<HTMLButtonElement>(null);
@@ -123,30 +123,21 @@ export function CustomerChat({ name, operators, requests: initialRequests, activ
     window.addEventListener("keydown", onKey);
     return () => window.removeEventListener("keydown", onKey);
   }, [sheetOpen]);
-  useEffect(() => () => audioRef.current?.pause(), []);
+  useEffect(() => () => stopSpeaking(), []);
 
-  async function speak(msg: Msg) {
+  async function speakMsg(msg: Msg) {
     if (speakingId === msg.id) {
-      audioRef.current?.pause();
+      stopSpeaking();
       setSpeakingId(null);
       return;
     }
-    audioRef.current?.pause();
     setSpeakingId(msg.id);
     try {
-      const res = await fetch("/api/voice/tts", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ text: msg.text.slice(0, 2500), language: msg.lang }) });
-      if (!res.ok) throw new Error();
-      const url = URL.createObjectURL(await res.blob());
-      const audio = new Audio(url);
-      audioRef.current = audio;
-      audio.onended = () => {
-        URL.revokeObjectURL(url);
-        setSpeakingId((id) => (id === msg.id ? null : id));
-      };
-      await audio.play();
+      await speak(msg.text, msg.lang);
     } catch {
-      setError("Couldn't play the voice reply. The text is right here though.");
-      setSpeakingId(null);
+      setError("Couldn't play the voice reply. Tap Listen to try again — the text is right here.");
+    } finally {
+      setSpeakingId((id) => (id === msg.id ? null : id));
     }
   }
 
@@ -176,7 +167,7 @@ export function CustomerChat({ name, operators, requests: initialRequests, activ
         setRequests((r) => [{ id: uid(), title: d.card?.activity ?? d.ticket!.type.replace(/_/g, " "), status: d.ticket!.status, when }, ...r]);
       }
       // You spoke, so we speak back.
-      if (voice) void speak(reply);
+      if (voice) void speakMsg(reply);
     } catch (e) {
       setError(e instanceof Error ? e.message : "Network's being dramatic. Try again?");
     } finally {
@@ -186,7 +177,7 @@ export function CustomerChat({ name, operators, requests: initialRequests, activ
 
   async function startRecording() {
     setError("");
-    audioRef.current?.pause();
+    stopSpeaking();
     if (!navigator.mediaDevices?.getUserMedia || typeof MediaRecorder === "undefined") return setError("This browser can't record audio — typing works too.");
     try {
       const stream = await navigator.mediaDevices.getUserMedia({ audio: true });
@@ -215,8 +206,6 @@ export function CustomerChat({ name, operators, requests: initialRequests, activ
           setSecondsLeft(MAX_SECONDS);
         }
       };
-      // Event handler, not render: the purity rule misreads this async callback.
-      // eslint-disable-next-line react-hooks/purity
       startedAt.current = Date.now();
       setSecondsLeft(MAX_SECONDS);
       rec.start();
@@ -226,7 +215,12 @@ export function CustomerChat({ name, operators, requests: initialRequests, activ
     }
   }
 
-  const toggleMic = () => (mic === "recording" ? recorderRef.current?.stop() : mic === "idle" ? void startRecording() : undefined);
+  const toggleMic = () => {
+    // Unlock sound during the tap itself, so the spoken reply can play when it arrives.
+    unlockAudio();
+    if (mic === "recording") recorderRef.current?.stop();
+    else if (mic === "idle") void startRecording();
+  };
   const suggestions = [
     picks[0] && `${picks[0].name} this weekend for 4?`,
     picks[1] && `How much is ${picks[1].name} for 2?`,
@@ -356,7 +350,7 @@ export function CustomerChat({ name, operators, requests: initialRequests, activ
                     )}
                     {m.role === "assistant" && (
                       <div className="mt-1.5 flex flex-wrap items-center gap-2">
-                        <button type="button" onClick={() => void speak(m)} className={`inline-flex items-center gap-1.5 rounded-full px-2.5 py-1 text-xs font-semibold transition ${speakingId === m.id ? "bg-[#e85342] text-white" : "text-[#1f5d61] hover:bg-[#eef5f3]"}`} aria-label={speakingId === m.id ? "Stop voice" : "Play reply as voice"}>
+                        <button type="button" onClick={() => { unlockAudio(); void speakMsg(m); }} className={`inline-flex items-center gap-1.5 rounded-full px-2.5 py-1 text-xs font-semibold transition ${speakingId === m.id ? "bg-[#e85342] text-white" : "text-[#1f5d61] hover:bg-[#eef5f3]"}`} aria-label={speakingId === m.id ? "Stop voice" : "Play reply as voice"}>
                           <Icon name={speakingId === m.id ? "stop" : "speak"} className="size-3.5" />{speakingId === m.id ? "Speaking…" : "Listen"}
                         </button>
                         {m.ticket && TICKET_TEXT[m.ticket.status] && <span className={`rounded-full px-2.5 py-1 text-xs font-semibold ${TICKET_TEXT[m.ticket.status].cls}`}>{TICKET_TEXT[m.ticket.status].text}</span>}
