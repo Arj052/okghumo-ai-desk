@@ -41,7 +41,10 @@ function hashCode(channel: Channel, id: string, code: string) {
 /** Creates a code. Returns it only so the demo can show it; never logged. */
 export async function issueCode(channel: Channel, id: string): Promise<{ ok: true; code: string } | { ok: false; error: "too_many" }> {
   const db = createAdminClient();
-  // Per-number cap (3 codes per 10 min) switched off for now with the other rate limits.
+  // Per-number cap: 3 codes per 10 minutes (with 5 tries each, a 4-digit code can't be brute-forced).
+  const since = new Date(Date.now() - 10 * 60_000).toISOString();
+  const { count } = await db.from("otp_codes").select("id", { count: "exact", head: true }).eq("channel", channel).eq("identifier", id).gte("created_at", since);
+  if ((count ?? 0) >= 3) return { ok: false, error: "too_many" };
   const code = String(randomInt(0, 10_000)).padStart(4, "0");
   const { error } = await db.from("otp_codes").insert({
     channel,
@@ -100,6 +103,19 @@ export async function recordMethod(profileId: string, method: "google" | Channel
   await createAdminClient()
     .from("login_methods")
     .upsert({ profile_id: profileId, method, identifier: identifier.toLowerCase(), last_used_at: now }, { onConflict: "method,identifier" });
+}
+
+/**
+ * Security: while codes are shown on screen (no SMS or email sender yet), showing one for an
+ * account that already has a password would let anyone sign in as that person. Those accounts
+ * must use their password.
+ */
+export async function hasPasswordAccount(channel: Channel, id: string): Promise<boolean> {
+  const admin = createAdminClient();
+  const { data } = await admin.from("login_methods").select("profile_id").eq("method", channel).eq("identifier", id.toLowerCase()).maybeSingle();
+  if (!data) return false;
+  const { data: p } = await admin.from("profiles").select("password_set").eq("id", data.profile_id).maybeSingle();
+  return p?.password_set === true;
 }
 
 /** Next-time sign-in with email or phone plus the password set during onboarding. */

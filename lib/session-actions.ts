@@ -1,5 +1,6 @@
 "use server";
 
+import { timingSafeEqual } from "node:crypto";
 import { redirect } from "next/navigation";
 import { z } from "zod";
 import { getCurrentUser } from "@/lib/auth";
@@ -15,7 +16,7 @@ const Name = z.string().trim().min(2).max(80);
 const ChooseRole = z.discriminatedUnion("role", [
   z.object({ name: Name, role: z.literal("customer"), next: z.string().optional() }),
   z.object({ name: Name, role: z.literal("agency"), next: z.string().optional() }),
-  z.object({ name: Name, role: z.literal("operator"), companyName: z.string().trim().min(2).max(100), next: z.string().optional() }),
+  z.object({ name: Name, role: z.literal("operator"), companyName: z.string().trim().min(2).max(100), accessCode: z.string().max(100).optional(), next: z.string().optional() }),
 ]);
 
 /** Sign-up role picker: customer, travel agency or operator. Customers and agencies share /customer; operators use /operator. */
@@ -30,9 +31,13 @@ export async function chooseRole(formData: FormData) {
   }
   const input = parsed.data;
 
-  const supabase = await createClient();
+  // Role, operator_id and display_name are written with the service role: users can no longer
+  // update those columns themselves (migration 20261206180000).
+  const admin = createAdminClient();
   if (input.role === "operator") {
-    const { error } = await supabase
+    // Security: an operator desk shows real customers, so a new operator needs the access code.
+    if (!user.operatorId && !operatorCodeOk(input.accessCode)) redirect("/welcome?error=code");
+    const { error } = await admin
       .from("profiles")
       .update({
         role: "operator",
@@ -44,11 +49,20 @@ export async function chooseRole(formData: FormData) {
     redirect(await hasPassword(user.id) ? "/operator" : "/welcome/password");
   }
 
-  const { error } = await supabase.from("profiles").update({ role: input.role, display_name: input.name.replace(/\s*\([^)]*\)/g, "").trim() || input.name }).eq("id", user.id);
+  const { error } = await admin.from("profiles").update({ role: input.role, display_name: input.name.replace(/\s*\([^)]*\)/g, "").trim() || input.name }).eq("id", user.id);
   if (error) redirect("/welcome?error=save");
   await ensureCustomerForProfile(user.id, input.name);
   await linkGuestToProfile(user.id);
   redirect(await hasPassword(user.id) ? "/customer" : "/welcome/password");
+}
+
+/** Compares with OPERATOR_INVITE_CODE (server-only). No code configured means no new operators. */
+function operatorCodeOk(given: string | undefined) {
+  const want = process.env.OPERATOR_INVITE_CODE;
+  if (!want || !given) return false;
+  const a = Buffer.from(given.trim());
+  const b = Buffer.from(want);
+  return a.length === b.length && timingSafeEqual(a, b);
 }
 
 /** Switching role on an account that already has a password skips the password step. */
@@ -71,7 +85,7 @@ export async function switchView(formData: FormData) {
 
   if (!user) redirect(view === "operator" ? "/login?next=/operator" : "/chat");
 
-  const supabase = await createClient();
+  const supabase = createAdminClient();
   if (view === "operator") {
     if (!user.operatorId) redirect("/welcome?next=/operator");
     await supabase.from("profiles").update({ role: "operator" }).eq("id", user.id);

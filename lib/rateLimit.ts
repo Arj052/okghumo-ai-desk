@@ -9,11 +9,13 @@ import { createAdminClient } from "@/lib/supabase/admin";
  */
 
 export const limits = {
-  chat: { limit: 20, windowSeconds: 60 },
-  stt: { limit: 15, windowSeconds: 60 },
-  tts: { limit: 20, windowSeconds: 60 },
-  otp: { limit: 5, windowSeconds: 600 },
-  login: { limit: 10, windowSeconds: 600 },
+  // Per IP. Generous, because a college or office Wi-Fi puts many real users behind one IP;
+  // per-number caps on codes and per-code attempt limits stop brute force on their own.
+  chat: { limit: 60, windowSeconds: 60 },
+  stt: { limit: 40, windowSeconds: 60 },
+  tts: { limit: 60, windowSeconds: 60 },
+  otp: { limit: 30, windowSeconds: 600 },
+  login: { limit: 40, windowSeconds: 600 },
 } as const;
 
 export function clientKey(request: Request): string {
@@ -23,8 +25,8 @@ export function clientKey(request: Request): string {
 }
 
 /** Returns a 429 response when over the limit, else null. Fails open if the database is unreachable. */
-/** Switched off for now at the team's request (2026-12-06). Set to true to turn limits back on. */
-const RATE_LIMITS_ON = false;
+/** Back on (2026-12-06 security pass). */
+const RATE_LIMITS_ON = true;
 
 export async function rateLimit(request: Request, route: keyof typeof limits): Promise<NextResponse | null> {
   if (!RATE_LIMITS_ON) return null;

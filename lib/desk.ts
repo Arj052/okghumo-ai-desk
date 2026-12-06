@@ -1,4 +1,5 @@
 import "server-only";
+import { cacheLife } from "next/cache";
 import { currentCustomerId } from "@/lib/chat/customer";
 import { activityById, DEMO_TODAY, seedData } from "@/lib/data/seed";
 import { createAdminClient } from "@/lib/supabase/admin";
@@ -64,6 +65,9 @@ const timeFmt = new Intl.DateTimeFormat("en-IN", { hour: "2-digit", minute: "2-d
 
 /** Next open slots from the live database (seats = capacity − held), for the departures board. */
 async function loadDepartures(limit = 8): Promise<Departure[]> {
+  // Same board for every visitor: cached for 30 s so hundreds of page views make one query.
+  "use cache";
+  cacheLife({ stale: 30, revalidate: 30, expire: 300 });
   try {
     const { data } = await createAdminClient()
       .from("slots")
