@@ -132,7 +132,7 @@ export function CustomerHome({
       {/* Section nav */}
       <nav aria-label="Page sections" className="sticky top-0 z-30 border-b border-[var(--ink)]/10 bg-[var(--paper)]/90 backdrop-blur">
         <div className="mx-auto flex max-w-7xl items-center gap-6 px-5 py-3">
-          <span className="font-[family-name:var(--f-display)] text-lg font-extrabold tracking-tight">OKGHUMO</span>
+          <span className="font-[family-name:var(--f-display)] text-lg font-extrabold tracking-tight"><img src="/mascot.png" alt="" aria-hidden="true" width={32} height={32} className="mr-2 inline-block size-8 align-middle object-contain" />OKGHUMO</span>
           <ul className="hidden gap-6 text-sm md:flex">
             {[["#adventures", "Adventures"], ["#how", "How it works"], ["#departures", "Departures"], ["#regions", "Regions"]].map(([h, l]) => (
               <li key={h}><a href={h} className="okg-link">{l}</a></li>

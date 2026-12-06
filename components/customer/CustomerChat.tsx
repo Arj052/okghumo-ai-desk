@@ -267,7 +267,7 @@ export function CustomerChat({
         <section className={panel ? "flex h-full flex-col overflow-hidden bg-white" : "flex h-[calc(100dvh-6.5rem)] min-h-[520px] flex-col overflow-hidden rounded-[28px] bg-white shadow-[0_20px_50px_-30px_rgb(14_42_48/.6)] lg:h-[calc(100dvh-7.5rem)]"}>
           <header className="relative z-10 shrink-0 border-b border-[#f0f0f0] bg-white">
             <div className="flex flex-wrap items-center gap-2 px-4 py-3">
-              <span className="grid size-10 place-items-center rounded-xl bg-[#fff1f0] text-[#e85342] ring-1 ring-[#f6d5d1]" aria-hidden><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round"><path d="M2 9a3 3 0 0 1 0 6v2a2 2 0 0 0 2 2h16a2 2 0 0 0 2-2v-2a3 3 0 0 1 0-6V7a2 2 0 0 0-2-2H4a2 2 0 0 0-2 2Z" /><path d="M13 5v2M13 17v2M13 11v2" /></svg></span>
+              <img src="/mascot.png" alt="" aria-hidden="true" width={36} height={36} className="size-9 shrink-0 object-contain" />
               <div className="mr-auto leading-tight">
                 <p className="font-semibold">OkGhumo</p>
                 <p className="flex items-center gap-1.5 text-xs text-[#71717a]"><span className="size-1.5 rounded-full bg-[#4ade80]" />replies in seconds · text or voice</p>
