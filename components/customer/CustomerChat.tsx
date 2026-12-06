@@ -2,7 +2,7 @@
 
 import { useEffect, useId, useRef, useState } from "react";
 import type { DeskActivity, DeskRequest } from "@/lib/desk";
-import { speak, stopSpeaking, unlockAudio } from "@/lib/voice/player";
+import { prepareSpeech, speak, stopSpeaking, unlockAudio } from "@/lib/voice/player";
 
 /**
  * Customer + travel agency desk: one chat with the OkGhumo assistant.
@@ -18,6 +18,8 @@ type Operator = { id: string; name: string; location: string };
 
 const rs = (n: number) => `₹${n.toLocaleString("en-IN")}`;
 const uid = () => Math.random().toString(36).slice(2);
+/** Resolves to null if `p` takes longer than `ms`, so a slow voice never holds the text back for long. */
+const withTimeout = <T,>(p: Promise<T | null>, ms: number) => Promise.race([p, new Promise<null>((r) => setTimeout(() => r(null), ms))]);
 const MAX_SECONDS = 28; // Sarvam's live speech-to-text takes up to 30 s
 
 const TICKET_TEXT: Record<string, { text: string; cls: string }> = {
@@ -190,14 +192,20 @@ export function CustomerChat({
       if (d.operator_id && d.operator_id !== operatorId) setOperatorId(d.operator_id);
       setConversationId(d.conversation_id);
       const reply: Msg = { id: uid(), role: "assistant", text: d.reply, lang: d.language ?? "en", card: d.card, ticket: d.ticket };
+      // You spoke, so we speak back: buffer the voice first, then show the words and start the voice together.
+      const play = voice ? await withTimeout(prepareSpeech(reply.text, reply.lang).catch(() => null), 8000) : null;
       setMessages((m) => [...m, reply]);
+      if (play) {
+        setSpeakingId(reply.id);
+        play()
+          .catch(() => setError("Couldn't play the voice reply. Tap Listen to try again — the text is right here."))
+          .finally(() => setSpeakingId((id) => (id === reply.id ? null : id)));
+      }
       // Update the list in place: a server refresh would remount this page and wipe the chat.
       if (d.ticket && d.ticket.status !== "ai_resolved") {
         const when = new Intl.DateTimeFormat("en-IN", { day: "numeric", month: "short", hour: "2-digit", minute: "2-digit" }).format(new Date());
         setRequests((r) => [{ id: uid(), title: d.card?.activity ?? d.ticket!.type.replace(/_/g, " "), status: d.ticket!.status, when }, ...r]);
       }
-      // You spoke, so we speak back.
-      if (voice) void speakMsg(reply);
     } catch (e) {
       mark("failed");
       setError(e instanceof Error ? e.message : "Network's being dramatic. Try again?");

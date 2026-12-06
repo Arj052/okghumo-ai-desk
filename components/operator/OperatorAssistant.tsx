@@ -1,6 +1,6 @@
 "use client";
 
-import { speak, unlockAudio } from "@/lib/voice/player";
+import { prepareSpeech, speak, unlockAudio } from "@/lib/voice/player";
 import { ticketAction } from "@/lib/dashboard/actions";
 import type { OpAction } from "@/lib/dashboard/assistant";
 import { useEffect, useRef, useState } from "react";
@@ -72,9 +72,10 @@ export function OperatorAssistant({ lang, briefing }: { lang: Lang; briefing: st
       if (!res.ok) throw new Error("fail");
       const data = (await res.json()) as { reply: string; actions?: OpAction[] };
       const acts = data.actions?.length ? data.actions : undefined;
+      // Asked by voice: buffer the voice first, then show the words and start speaking together.
+      const play = voice ? await Promise.race([prepareSpeech(data.reply, lang === "hi" ? "hi" : "en").catch(() => null), new Promise<null>((r) => setTimeout(() => r(null), 8000))]) : null;
       setMessages((m) => [...m, { from: "ai", text: data.reply, actions: acts, state: acts ? "open" : undefined }]);
-      // Asked by voice: answer by voice (Sarvam TTS).
-      if (voice) speak(data.reply, lang === "hi" ? "hi" : "en").catch(() => setNotice(L.fail));
+      if (play) play().catch(() => setNotice(L.fail));
     } catch (e) {
       setNotice(e instanceof Error && e.message === "slow" ? L.slow : L.fail);
     } finally {

@@ -27,32 +27,80 @@ export function unlockAudio() {
   a.play().catch(() => {});
 }
 
-export function stopSpeaking() {
+/** Bumped whenever the user stops or replaces speech, so a queued second part is dropped. */
+let generation = 0;
+
+let settle: (() => void) | null = null;
+
+function release() {
   const a = audio();
   a.pause();
+  // A clip cut short still counts as finished, so "speaking" state never sticks.
+  settle?.();
+  settle = null;
   if (currentUrl) URL.revokeObjectURL(currentUrl);
   currentUrl = null;
 }
 
-/** Fetch Sarvam TTS for `text` and play it. Resolves when playback ends; throws if TTS or playback fails. */
-export async function speak(text: string, language: "en" | "hi" | "hinglish"): Promise<void> {
+export function stopSpeaking() {
+  generation++;
+  release();
+}
+
+async function ttsUrl(text: string, language: "en" | "hi" | "hinglish"): Promise<string> {
   const res = await fetch("/api/voice/tts", {
     method: "POST",
     headers: { "content-type": "application/json" },
     body: JSON.stringify({ text: text.slice(0, 2500), language }),
   });
   if (!res.ok) throw new Error(`tts ${res.status}`);
-  const url = URL.createObjectURL(await res.blob());
-  stopSpeaking();
+  return URL.createObjectURL(await res.blob());
+}
+
+/** First sentence, and the rest (empty for a short reply). */
+export function splitForSpeech(text: string): [string, string] {
+  const t = text.trim();
+  if (t.length < 90) return [t, ""];
+  const m = t.match(/^([\s\S]{20,180}?[.!?।])\s+([\s\S]+)$/);
+  return m ? [m[1], m[2]] : [t, ""];
+}
+
+function playUrl(url: string): Promise<void> {
+  release();
   currentUrl = url;
   const a = audio();
   a.src = url;
-  await new Promise<void>((resolve, reject) => {
+  return new Promise<void>((resolve, reject) => {
+    settle = resolve;
     a.onended = () => {
-      if (currentUrl === url) stopSpeaking();
+      if (currentUrl === url) release();
       resolve();
     };
     a.onerror = () => reject(new Error("playback"));
     a.play().catch(reject);
   });
+}
+
+/**
+ * Buffer the spoken reply without playing it, so the caller can show the words and start the voice
+ * in the same moment. The first sentence and the rest are made in parallel and only the short first
+ * part is waited for, so the voice starts about as soon as the text could appear.
+ */
+export async function prepareSpeech(text: string, language: "en" | "hi" | "hinglish"): Promise<() => Promise<void>> {
+  const [first, rest] = splitForSpeech(text);
+  const restUrl = rest ? ttsUrl(rest, language).catch(() => null) : Promise.resolve(null);
+  const firstUrl = await ttsUrl(first, language);
+  return async () => {
+    const g = ++generation;
+    await playUrl(firstUrl);
+    // Stopped or replaced while the first part played: drop the rest.
+    const next = await restUrl;
+    if (next && g === generation) await playUrl(next);
+  };
+}
+
+/** Fetch Sarvam TTS for `text` and play it. Resolves when playback ends; throws if TTS or playback fails. */
+export async function speak(text: string, language: "en" | "hi" | "hinglish"): Promise<void> {
+  const play = await prepareSpeech(text, language);
+  await play();
 }
