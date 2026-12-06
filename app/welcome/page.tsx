@@ -1,3 +1,4 @@
+import { SubmitButton } from "@/components/ui/SubmitButton";
 import type { Metadata } from "next";
 import { Suspense } from "react";
 import { AppHeader } from "@/components/app/AppHeader";
@@ -48,12 +49,7 @@ async function CreateAccount({ searchParams }: { searchParams: PageProps<"/welco
 
         <RoleFields initialRole={user?.role ?? null} />
 
-        <button
-          type="submit"
-          className="min-h-12 justify-self-start rounded-full bg-red px-8 text-base font-semibold text-white shadow-sm transition-all hover:brightness-105"
-        >
-          Continue
-        </button>
+        <SubmitButton className="min-h-12 justify-self-start rounded-full bg-red px-8 text-base font-semibold text-white shadow-sm transition-all hover:brightness-105">Continue</SubmitButton>
       </form>
     </>
   );

@@ -1,3 +1,4 @@
+import { SubmitButton } from "@/components/ui/SubmitButton";
 import type { Metadata } from "next";
 import { Suspense } from "react";
 import { AppHeader } from "@/components/app/AppHeader";
@@ -36,9 +37,7 @@ async function Form({ searchParams }: { searchParams: PageProps<"/welcome/passwo
           <input type="password" name="confirm" required minLength={config.auth.minPasswordLength} maxLength={200} autoComplete="new-password" className="min-h-14 rounded-xl border-2 border-fg bg-white px-4 text-xl font-normal" />
         </label>
         <p className="text-base text-slate">At least {config.auth.minPasswordLength} characters. We store only a secure hash, never the password itself.</p>
-        <button type="submit" className="min-h-14 rounded-2xl border-2 border-fg bg-fg px-8 text-xl font-bold text-bg">
-          Save and open my desk
-        </button>
+        <SubmitButton className="min-h-14 rounded-2xl border-2 border-fg bg-fg px-8 text-xl font-bold text-bg">Save and open my desk</SubmitButton>
       </form>
     </>
   );
