@@ -19,6 +19,10 @@ export class ProviderError extends Error {
   }
 }
 
+/** After a Gemini failure, skip it for a minute so customers aren't kept waiting on every turn. */
+let geminiDownUntil = 0;
+const GEMINI_TIMEOUT_MS = 8_000;
+
 export function geminiAdapter(apiKey = process.env.GEMINI_API_KEY): ChatModel | null {
   if (!apiKey) return null;
   const client = new GoogleGenAI({ apiKey });
@@ -26,6 +30,7 @@ export function geminiAdapter(apiKey = process.env.GEMINI_API_KEY): ChatModel | 
     provider: "gemini",
     async complete(req: ChatRequest): Promise<ChatResult> {
       const started = Date.now();
+      if (Date.now() < geminiDownUntil) throw new ProviderError("gemini", null, "Gemini skipped after a recent failure");
       try {
         const res = await client.interactions.create(
           {
@@ -37,12 +42,13 @@ export function geminiAdapter(apiKey = process.env.GEMINI_API_KEY): ChatModel | 
             generation_config: { temperature: req.temperature ?? 0.3, max_output_tokens: Math.max(req.maxTokens ?? 600, 3000), thinking_level: "minimal" },
             ...(req.json ? { response_format: { type: "text" as const, mime_type: "application/json" as const } } : {}),
           },
-          { signal: AbortSignal.timeout(config.ai.timeoutMs) },
+          { signal: AbortSignal.timeout(GEMINI_TIMEOUT_MS) },
         );
         const text = res.output_text ?? "";
         if (!text) throw new ProviderError("gemini", null, "Empty response");
         return { text, provider: "gemini", latencyMs: Date.now() - started, tokens: res.usage?.total_tokens ?? null };
       } catch (err) {
+        geminiDownUntil = Date.now() + 60_000;
         if (err instanceof ProviderError) throw err;
         const status = typeof (err as { status?: unknown }).status === "number" ? (err as { status: number }).status : null;
         throw new ProviderError("gemini", status, `Gemini request failed: ${String((err as Error)?.message ?? "").slice(0, 120)} ${String((err as { body?: unknown }).body ?? "").slice(0, 400)}`);

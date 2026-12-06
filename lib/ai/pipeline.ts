@@ -41,7 +41,31 @@ export type TurnResult = {
   /** How many times an LLM was asked to compose an answer (tests: never for templates). */
   composeCalls: number;
   showChips: boolean;
+  /** Price breakdown and seat request for the chat card, straight from code-computed facts. */
+  card?: ChatCard | null;
 };
+
+export type ChatCard = {
+  activity: string | null;
+  lines: { label: string; amount_inr: number }[];
+  total_inr: number | null;
+  hold: { when: string | null; seats: number | null } | null;
+};
+
+function cardFrom(facts: Record<string, unknown> | null): ChatCard | null {
+  if (!facts) return null;
+  const q = facts.quote as { lines?: { label: string; amount_inr: number }[]; total_inr?: number | null } | undefined;
+  const h = facts.hold as { slot?: unknown; seats?: number } | undefined;
+  if (!q?.lines?.length && !h) return null;
+  const slot = h?.slot as { starts_at?: string; date?: string; time?: string } | string | undefined;
+  const when = typeof slot === "string" ? slot : slot?.starts_at ?? ([slot?.date, slot?.time].filter(Boolean).join(" ") || null);
+  return {
+    activity: (facts.activity as { name?: string } | undefined)?.name ?? null,
+    lines: q?.lines ?? [],
+    total_inr: q?.total_inr ?? null,
+    hold: h ? { when: when ?? null, seats: h.seats ?? null } : null,
+  };
+}
 
 const MAX_INPUT = 1000;
 
@@ -54,6 +78,7 @@ export async function runTurn(deps: TurnDeps, input: TurnInput): Promise<TurnRes
   const memory = (await store.getMemory(conv.customer_id, conv.operator_id)) ?? {};
   const calls: ChatResult[] = [];
   let composeCalls = 0;
+  let turnFacts: Record<string, unknown> | null = null;
 
   const customerMessageId = await store.insertMessage({ conversation_id: conv.id, role: "customer", content: text, input_mode: input.channel, tool_calls: null });
   const guessLang: Lang = /[ऀ-ॿ]/.test(text) ? "hi" : typeof memory.language === "string" ? (memory.language as Lang) : "en";
@@ -74,7 +99,7 @@ export async function runTurn(deps: TurnDeps, input: TurnInput): Promise<TurnRes
       },
     });
     deps.log?.("turn", { route: r.route, ticket: r.ticket?.status ?? null, llm: calls.map((c) => `${c.provider}:${c.latencyMs}ms`) });
-    return { ...r, composeCalls };
+    return { ...r, composeCalls, card: r.route === "safety" ? null : cardFrom(turnFacts) };
   };
 
   const saveTicket = async (plan: TicketPlan) =>
@@ -156,6 +181,7 @@ export async function runTurn(deps: TurnDeps, input: TurnInput): Promise<TurnRes
   const slots = activity ? await store.slotsForActivity(activity.id) : [];
   const plan = planTurn({ extraction: x, activity, slots, today: deps.today, memory, customerName: input.customerName, operatorActivities: activities });
   await saveMemory(store, conv, x, customerMessageId);
+  turnFacts = plan.facts;
 
   if (plan.needsClarification) {
     return respond({ reply: withNote(t("clarify", lang), x, lang), language: lang, route: "clarify", template: "clarify", ticket: null, showChips: true });

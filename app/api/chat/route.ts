@@ -65,6 +65,7 @@ export async function POST(request: Request) {
       language: result.language,
       show_chips: result.showChips,
       ticket: result.ticket ? { type: result.ticket.type, status: result.ticket.status } : null,
+      card: result.card ?? null,
     });
   } catch (err) {
     console.error("[chat] turn failed", err instanceof Error ? err.message : "unknown");
