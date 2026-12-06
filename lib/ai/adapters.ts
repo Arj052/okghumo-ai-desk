@@ -1,5 +1,5 @@
 import "server-only";
-import { GoogleGenAI } from "@google/genai";
+import { GoogleGenAI, ThinkingLevel } from "@google/genai";
 import { config } from "@/lib/config";
 import type { ChatModel, ChatRequest, ChatResult, Provider } from "./llm";
 import { withFallback } from "./llm";
@@ -32,21 +32,22 @@ export function geminiAdapter(apiKey = process.env.GEMINI_API_KEY): ChatModel | 
       const started = Date.now();
       if (Date.now() < geminiDownUntil) throw new ProviderError("gemini", null, "Gemini skipped after a recent failure");
       try {
-        const res = await client.interactions.create(
-          {
-            model: config.gemini.model,
-            system_instruction: req.system,
-            // The full schema is "too many states" for Gemini: JSON mode plus the schema in the prompt.
-            input: req.json ? `${req.user}\n\nReturn one JSON object matching this JSON Schema, no other text:\n${JSON.stringify(req.json.schema)}` : req.user,
-            store: false,
-            generation_config: { temperature: req.temperature ?? 0.3, max_output_tokens: Math.max(req.maxTokens ?? 600, 3000), thinking_level: "minimal" },
-            ...(req.json ? { response_format: { type: "text" as const, mime_type: "application/json" as const } } : {}),
+        // Standard generateContent: the Interactions endpoint hung in production (timeouts on every call).
+        const res = await client.models.generateContent({
+          model: config.gemini.model,
+          contents: req.json ? `${req.user}\n\nReturn one JSON object matching this JSON Schema, no other text:\n${JSON.stringify(req.json.schema)}` : req.user,
+          config: {
+            systemInstruction: req.system,
+            temperature: req.temperature ?? 0.3,
+            maxOutputTokens: Math.max(req.maxTokens ?? 600, 3000),
+            thinkingConfig: { thinkingLevel: ThinkingLevel.MINIMAL },
+            abortSignal: AbortSignal.timeout(GEMINI_TIMEOUT_MS),
+            ...(req.json ? { responseMimeType: "application/json" } : {}),
           },
-          { signal: AbortSignal.timeout(GEMINI_TIMEOUT_MS) },
-        );
-        const text = res.output_text ?? "";
+        });
+        const text = res.text ?? "";
         if (!text) throw new ProviderError("gemini", null, "Empty response");
-        return { text, provider: "gemini", latencyMs: Date.now() - started, tokens: res.usage?.total_tokens ?? null };
+        return { text, provider: "gemini", latencyMs: Date.now() - started, tokens: res.usageMetadata?.totalTokenCount ?? null };
       } catch (err) {
         geminiDownUntil = Date.now() + 60_000;
         if (err instanceof ProviderError) throw err;
