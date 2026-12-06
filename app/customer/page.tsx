@@ -11,7 +11,7 @@ export const metadata: Metadata = { title: "Your adventure desk — OkGhumo AI D
 async function Desk() {
   await connection();
   const [user, data] = await Promise.all([getCurrentUser().catch(() => null), loadDeskData(30)]);
-  return <CustomerChat name={user?.displayName ?? null} operators={data.operators} requests={data.requests} />;
+  return <CustomerChat name={user?.displayName ?? null} operators={data.operators} requests={data.requests} activities={data.activities} />;
 }
 
 export default function CustomerPage() {

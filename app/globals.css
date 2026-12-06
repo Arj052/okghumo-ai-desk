@@ -123,3 +123,14 @@ body {
 @media (prefers-reduced-motion: reduce) {
   .hover-wiggle:hover, .animate-mic, .animate-pop-in { animation: none !important; }
 }
+
+/* Customer chat: motion (respects reduced motion) */
+@keyframes okg-rise { from { opacity: 0; transform: translateY(8px); } to { opacity: 1; transform: none; } }
+@keyframes okg-drift { from { transform: translateX(0); } to { transform: translateX(-50%); } }
+@keyframes okg-ring { 0% { box-shadow: 0 0 0 0 rgb(232 93 47 / .55); } 100% { box-shadow: 0 0 0 18px rgb(232 93 47 / 0); } }
+@keyframes okg-dot { 0%, 80%, 100% { opacity: .25; transform: translateY(0); } 40% { opacity: 1; transform: translateY(-3px); } }
+.okg-rise { animation: okg-rise .35s ease-out both; }
+.okg-drift { animation: okg-drift 18s linear infinite; }
+.okg-ring { animation: okg-ring 1.2s ease-out infinite; }
+.okg-dot { animation: okg-dot 1.2s infinite; }
+@media (prefers-reduced-motion: reduce) { .okg-rise, .okg-drift, .okg-ring, .okg-dot { animation: none; } }
