@@ -157,10 +157,10 @@ export function OperatorAssistant({ lang, briefing }: { lang: Lang; briefing: st
         <span className="text-xs font-medium text-slate">Voice &amp; text</span>
       </div>
 
-      <ol ref={listRef} aria-live="polite" className="grid min-h-[46vh] max-h-[58vh] content-start gap-3.5 overflow-y-auto p-5 sm:p-6">
+      <ol ref={listRef} aria-live="polite" className="grid min-h-[38vh] max-h-[52vh] content-start gap-3.5 overflow-y-auto p-5 sm:p-6">
         {messages.map((m, i) => (
           <li key={i} className={m.from === "you" ? "justify-self-end" : "justify-self-start"}>
-            <p className={`max-w-[44rem] rounded-2xl px-4 py-3 text-base leading-relaxed sm:text-lg ${m.from === "you" ? "bg-fg text-white" : "border border-border bg-mist text-fg"}`}>
+            <p className={`max-w-[44rem] rounded-2xl px-4 py-3 text-base leading-relaxed ${m.from === "you" ? "bg-fg text-white" : "border border-border bg-mist text-fg"}`}>
               {m.text}
             </p>
           </li>
